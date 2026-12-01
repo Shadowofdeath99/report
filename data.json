@@ -1,97 +1,97 @@
 {
-  "defaultTargetFiles": 0,
-  "defaultTargetPapers": 0,
+  "defaultTargetFiles": 20,
+  "defaultTargetPapers": 200,
   "employees": [
     {
       "id": "emp_1796142113676_0",
       "name": "ميلاد اسحاق",
       "department": "الإدارة المركزية للسياحة والمصايف",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_2",
       "name": "كامل محمد",
       "department": "الإدارة المركزية للسياحة والمصايف",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_3",
       "name": "جابر عبد القادر",
       "department": "الإدارة المركزية للسياحة والمصايف",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_4",
       "name": "عزة حافظ",
       "department": "الإدارة المركزية للسياحة والمصايف",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_5",
       "name": "مختار",
       "department": "إدارة الشئون الإدارية",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_6",
       "name": "على عاشور",
       "department": "إدارة الشئون الإدارية",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_7",
       "name": "شيماء جمال",
       "department": "إدارة الشئون الإدارية",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_8",
       "name": "السيد عبد اللاه",
       "department": "إدارة الشئون الإدارية",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_9",
       "name": "هاني جابر",
       "department": "الإدارة القانونية",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_10",
       "name": "دينا حسن",
       "department": "إدارة أملاك الدولة",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_11",
       "name": "حسين صابر",
       "department": "إدارة أملاك الدولة",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_12",
       "name": "سعيد محمد",
       "department": "الإدارة المالية",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     },
     {
       "id": "emp_1796142113676_13",
       "name": "هند",
       "department": "إدارة القيودات",
-      "targetFiles": 0,
-      "targetPapers": 0
+      "targetFiles": 20,
+      "targetPapers": 200
     }
   ],
   "records": {
