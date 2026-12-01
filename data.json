@@ -129,6 +129,13 @@
       "targetPapers": 0
     }
   ],
-  "records": {},
+  "records": {
+    "2026-12-01": {
+      "emp_1796143775106_0": {
+        "files": 10,
+        "papers": 12
+      }
+    }
+  },
   "attendance": {}
 }
