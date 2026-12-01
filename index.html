@@ -442,7 +442,7 @@
         repo: 'report',
         branch: 'main',
         path: 'data.json',
-        encryptedToken: 'xDCaDiimjIQEQKFrovixAg==:0m4lSe0CFhcd4j6Y:a1ZKl54TpX3KCWt24kFkuccDXDHT5q+3HWi++SJmwltMBYsfdWIXz0cHGBrpKDiMX7gJiz4Ox3VadvL5eWnjEhzwCGtoNtdt+UakpJTx+0nOgd6utF3sT+d5vGznfd4gY9vK8cbyvq9k+93A+g=='
+        encryptedToken: '/O5YTHYlpt+IBkyeWGfv2g==:0AHHmiKV7VmU6ZGu:OOHfEw0dJWt37JlfJ89gjazDNfNzddyvJXu2hEN2Ti2TUXyXrKb8w8XTfN4fPSw5iodsT5X8Xo7aLKKMavREipHPADMpr1Nvdef8bydR8AqlMMDY9JXmDSRSusfZybHVzuAAB48B/8KfAgUuaA=='
       };
 
       const INITIAL_NAMES = [];
@@ -567,49 +567,65 @@
         return new TextDecoder().decode(bytes);
       }
 
+      let lastGhError = '';
+
+      async function fetchGithubSha(apiUrl, branch, token) {
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          return existing.sha;
+        }
+        if (getRes.status === 404) return undefined;
+        const errBody = await getRes.json().catch(() => ({}));
+        throw new Error(`${getRes.status}: ${errBody.message || 'خطأ في قراءة المستودع'}`);
+      }
+
       async function pushToGithub(manual = false) {
         if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
           setSyncStatus('local', 'محفوظ محلياً على الجهاز');
           return false;
         }
+        lastGhError = '';
         setSyncStatus('syncing', 'جاري الحفظ على GitHub...');
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${ghConfig.path}`;
+        const branch = ghConfig.branch || 'main';
+        const cleanPath = (ghConfig.path || 'data.json').replace(/^\/+/, '');
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${cleanPath}`;
         try {
-          // Get current SHA if we don't have it or to avoid conflict
-          let sha = ghConfig.lastSha || undefined;
-          const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghConfig.branch || 'main')}`, {
-            headers: {
-              'Authorization': `Bearer ${ghConfig.token}`,
-              'Accept': 'application/vnd.github+json'
-            }
-          });
-          if (getRes.ok) {
-            const existing = await getRes.json();
-            sha = existing.sha;
-          } else if (getRes.status !== 404) {
-            throw new Error(`HTTP ${getRes.status}`);
-          }
+          let sha = await fetchGithubSha(apiUrl, branch, ghConfig.token);
 
-          const payload = {
-            message: `تحديث سجل اللجنة - ${currentDate}`,
-            content: toBase64Utf8(JSON.stringify(state, null, 2)),
-            branch: ghConfig.branch || 'main'
+          const makePut = async (useSha) => {
+            const payload = {
+              message: `تحديث سجل اللجنة - ${currentDate}`,
+              content: toBase64Utf8(JSON.stringify(state, null, 2)),
+              branch
+            };
+            if (useSha) payload.sha = useSha;
+            return fetch(apiUrl, {
+              method: 'PUT',
+              headers: {
+                'Authorization': `Bearer ${ghConfig.token}`,
+                'Accept': 'application/vnd.github+json',
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(payload)
+            });
           };
-          if (sha) payload.sha = sha;
 
-          const putRes = await fetch(apiUrl, {
-            method: 'PUT',
-            headers: {
-              'Authorization': `Bearer ${ghConfig.token}`,
-              'Accept': 'application/vnd.github+json',
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(payload)
-          });
+          let putRes = await makePut(sha);
+          if (putRes.status === 409) {
+            sha = await fetchGithubSha(apiUrl, branch, ghConfig.token);
+            putRes = await makePut(sha);
+          }
 
           if (!putRes.ok) {
             const errBody = await putRes.json().catch(() => ({}));
-            throw new Error(errBody.message || `HTTP ${putRes.status}`);
+            throw new Error(`${putRes.status}: ${errBody.message || 'فشل الحفظ'}`);
           }
           const saved = await putRes.json();
           ghConfig.lastSha = saved.content?.sha || '';
@@ -620,7 +636,8 @@
           return true;
         } catch (err) {
           console.error('GitHub push error:', err);
-          setSyncStatus('error', 'فشل المزامنة — محفوظ محلياً');
+          lastGhError = err.message;
+          setSyncStatus('error', `فشل المزامنة (${err.message})`);
           if (manual) showToast(`تعذر الحفظ على GitHub: ${err.message}`, true);
           return false;
         }
@@ -628,10 +645,14 @@
 
       async function pullFromGithub(showFeedback = true) {
         if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return false;
+        lastGhError = '';
         setSyncStatus('syncing', 'جاري سحب البيانات من GitHub...');
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${ghConfig.path}?ref=${encodeURIComponent(ghConfig.branch || 'main')}`;
+        const branch = ghConfig.branch || 'main';
+        const cleanPath = (ghConfig.path || 'data.json').replace(/^\/+/, '');
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${cleanPath}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`;
         try {
           const res = await fetch(apiUrl, {
+            cache: 'no-store',
             headers: {
               'Authorization': `Bearer ${ghConfig.token}`,
               'Accept': 'application/vnd.github+json'
@@ -642,7 +663,10 @@
             setSyncStatus('local', 'جاهز للحفظ على GitHub');
             return false;
           }
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(`${res.status}: ${errBody.message || 'خطأ في السحب'}`);
+          }
           const data = await res.json();
           ghConfig.lastSha = data.sha;
           saveGhConfig();
@@ -657,7 +681,8 @@
           return true;
         } catch (err) {
           console.error('GitHub pull error:', err);
-          setSyncStatus('error', 'تعذر السحب من GitHub');
+          lastGhError = err.message;
+          setSyncStatus('error', `تعذر السحب (${err.message})`);
           if (showFeedback) showToast(`خطأ في السحب: ${err.message}`, true);
           return false;
         }
@@ -1136,7 +1161,7 @@
         if (ok) {
           closeGithubModal();
         } else {
-          msgBox.textContent = 'فشل الاتصال بـ GitHub. تأكد من الاسم والمستودع وصلاحية الـ Token (Contents: Read & Write).';
+          msgBox.textContent = `فشل الاتصال بـ GitHub (${lastGhError || 'خطأ غير معروف'}). تأكد من صلاحية Token على مستودع report (Contents: Read & Write).`;
           msgBox.className = 'text-xs font-semibold rounded-xl p-2.5 bg-rose-50 text-rose-700';
           msgBox.classList.remove('hidden');
         }
