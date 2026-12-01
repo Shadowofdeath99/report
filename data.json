@@ -1,7 +1,17 @@
 {
   "defaultTargetFiles": 10,
   "defaultTargetPapers": 100,
-  "employees": [],
+  "employees": [
+    {
+      "id": "emp_1796143177694",
+      "name": "مينا سمير",
+      "department": "الإدارة المركزية للسياحة والمصايف",
+      "noTarget": true,
+      "roleNote": "ترتيب وتنظيم الملفات بالارشيف",
+      "targetFiles": 0,
+      "targetPapers": 0
+    }
+  ],
   "records": {},
   "attendance": {}
 }
