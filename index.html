@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>متابعة الشغل اليومي للجنة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+          <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight">سجل الشغل اليومي للجنة</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-300 mt-0.5">
+            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+            <span id="syncStatusText">محفوظ محلياً على الجهاز</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnCopyReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          <i data-lucide="copy" class="w-4 h-4 text-sky-400"></i>
+          <span>نسخ التقرير</span>
+        </button>
+        <button id="btnExportPdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          <i data-lucide="file-text" class="w-4 h-4 text-rose-400"></i>
+          <span>PDF</span>
+        </button>
+        <button id="btnExportWord" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-400"></i>
+          <span>Word</span>
+        </button>
+        <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+          <span class="hidden sm:inline">تصدير Excel/CSV</span>
+          <span class="sm:hidden">CSV</span>
+        </button>
+        <button id="btnLockSettings" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs sm:text-sm font-bold transition cursor-pointer border border-amber-400/30">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+          <span>الإعدادات والقفل</span>
+        </button>
+        <button id="btnGithubSettings" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition cursor-pointer shadow-sm">
+          <i data-lucide="cloud" class="w-4 h-4"></i>
+          <span>ربط GitHub</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+
+    <!-- Date & Quick Actions Bar -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnPrevDay" type="button" aria-label="اليوم السابق" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+          <i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i>
+          <input id="datePicker" type="date" class="bg-transparent text-sm font-bold text-slate-800 focus:outline-none cursor-pointer" />
+        </div>
+        <button id="btnNextDay" type="button" aria-label="اليوم التالي" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <button id="btnToday" type="button" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold transition cursor-pointer">
+          اليوم
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
+        <div class="relative flex-1 sm:w-52">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="ابحث باسم الموظف..." class="w-full pr-9 pl-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:outline-none text-sm" />
+        </div>
+        <button id="btnAddEmployee" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer shrink-0">
+          <i data-lucide="user-plus" class="w-4 h-4 text-emerald-400"></i>
+          <span>إضافة موظف</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Previous Day Lock Banner -->
+    <div id="lockBanner" class="hidden rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-amber-900">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
+        <i data-lucide="lock" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <span id="lockBannerText">هذا اليوم مقفول تلقائياً — ممنوع التعديل على الأيام السابقة إلا من الإعدادات بكلمة المرور.</span>
+      </div>
+      <button id="btnBannerUnlock" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">
+        فتح من الإعدادات
+      </button>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
+          <span>إجمالي الملفات اليوم</span>
+          <i data-lucide="folder-check" class="w-4 h-4 text-emerald-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiTotalFiles" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+          <span class="text-xs text-slate-500 tabular-nums">من <strong id="kpiTargetFiles" class="text-slate-700">0</strong></span>
+        </div>
+        <div class="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+          <div id="kpiFilesBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
+          <span>إجمالي الورق اليوم</span>
+          <i data-lucide="files" class="w-4 h-4 text-sky-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiTotalPapers" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+          <span class="text-xs text-slate-500 tabular-nums">من <strong id="kpiTargetPapers" class="text-slate-700">0</strong></span>
+        </div>
+        <div class="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+          <div id="kpiPapersBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
+          <span>عدد الموظفين</span>
+          <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiEmployeesCount" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">20</span>
+          <span class="text-xs text-slate-500">في اللجنة</span>
+        </div>
+        <p id="kpiActiveCount" class="mt-2 text-xs text-slate-500">سجلوا شغل اليوم: 0</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
+          <span>تعديل التارجت العام</span>
+          <i data-lucide="target" class="w-4 h-4 text-amber-600"></i>
+        </div>
+        <div class="mt-2 flex items-center gap-2">
+          <div class="flex-1">
+            <label for="defaultTargetFiles" class="block text-[11px] text-slate-400">ملفات</label>
+            <input id="defaultTargetFiles" type="number" min="0" inputmode="numeric" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-sm font-bold text-slate-800 text-center tabular-nums focus:border-amber-500 focus:outline-none" />
+          </div>
+          <div class="flex-1">
+            <label for="defaultTargetPapers" class="block text-[11px] text-slate-400">ورق</label>
+            <input id="defaultTargetPapers" type="number" min="0" inputmode="numeric" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-sm font-bold text-slate-800 text-center tabular-nums focus:border-amber-500 focus:outline-none" />
+          </div>
+          <button id="btnApplyDefaultTarget" type="button" title="تطبيق على كل الموظفين" class="mt-4 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold transition cursor-pointer shrink-0">
+            تطبيق
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Employees Daily Work Table -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800">جدول إنجاز الموظفين</h2>
+          <span id="dateLabelBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnSyncNow" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>مزامنة الآن</span>
+          </button>
+          <button id="btnClearDay" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>تصفير اليوم</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+              <th class="py-3 px-3 text-center w-10">#</th>
+              <th class="py-3 px-3 min-w-[150px]">اسم الموظف</th>
+              <th class="py-3 px-2 text-center min-w-[115px]">التارجت (ملفات / ورق)</th>
+              <th class="py-3 px-2 text-center min-w-[135px]">عدد الملفات</th>
+              <th class="py-3 px-2 text-center min-w-[135px]">عدد الورق</th>
+              <th class="py-3 px-3 text-center min-w-[95px]">الحالة</th>
+              <th class="py-3 px-2 text-center w-16">إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="employeesTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Rows rendered dynamically -->
+          </tbody>
+          <tfoot>
+            <tr class="bg-slate-900 text-white font-extrabold text-sm sm:text-base">
+              <td class="py-3.5 px-3 text-center" colspan="2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="sigma" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                  <span>الإجمالي الكلي للجنة</span>
+                </div>
+              </td>
+              <td class="py-3.5 px-2 text-center text-xs text-slate-300 tabular-nums">
+                <span id="footTargetFiles">0</span> ملف / <span id="footTargetPapers">0</span> ورق
+              </td>
+              <td class="py-3.5 px-2 text-center tabular-nums">
+                <span id="footTotalFiles" class="inline-block px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">0</span>
+              </td>
+              <td class="py-3.5 px-2 text-center tabular-nums">
+                <span id="footTotalPapers" class="inline-block px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30">0</span>
+              </td>
+              <td class="py-3.5 px-3 text-center text-xs tabular-nums" colspan="2">
+                <span id="footOverallPct" class="px-2.5 py-1 rounded-full bg-white/10 text-white">0%</span>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Employee Modal -->
+  <div id="employeeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="employeeModalTitle" class="text-base font-extrabold text-slate-900">إضافة موظف جديد</h3>
+        <button id="btnCloseEmployeeModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="employeeForm" class="space-y-3">
+        <input type="hidden" id="empIdInput" />
+        <div>
+          <label for="empNameInput" class="block text-xs font-bold text-slate-700 mb-1">اسم الموظف</label>
+          <input id="empNameInput" type="text" required placeholder="مثال: أ. أحمد محمود" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="empTargetFilesInput" class="block text-xs font-bold text-slate-700 mb-1">تارجت الملفات اليومي</label>
+            <input id="empTargetFilesInput" type="number" min="0" required inputmode="numeric" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="empTargetPapersInput" class="block text-xs font-bold text-slate-700 mb-1">تارجت الورق اليومي</label>
+            <input id="empTargetPapersInput" type="number" min="0" required inputmode="numeric" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm tabular-nums" />
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btnCancelEmployeeModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- GitHub Sync Settings Modal -->
+  <div id="githubModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="github" class="w-5 h-5 text-slate-900"></i>
+          <h3 class="text-base font-extrabold text-slate-900">إعدادات الحفظ التلقائي على GitHub</h3>
+        </div>
+        <button id="btnCloseGithubModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-900 space-y-1.5 leading-relaxed">
+        <p class="font-bold">إزاي تشغّل الحفظ التلقائي من الموبايل من غير تيرمينال؟</p>
+        <ol class="list-decimal list-inside space-y-1">
+          <li>ارفع ملف <code class="bg-white px-1.5 py-0.5 rounded font-mono">index.html</code> في مستودع (Repository) على GitHub وفعّل GitHub Pages من Settings.</li>
+          <li>من إعدادات حسابك في GitHub (Developer settings &larr; Personal access tokens &larr; Fine-grained tokens) اعمل Token بصلاحية <strong>Contents: Read and write</strong> على المستودع ده.</li>
+          <li>اكتب البيانات تحت واضغط <strong>حفظ وتجربة الاتصال</strong>، وأي تعديل بعد كده هيتحفظ تلقائياً في ملف <code class="bg-white px-1.5 py-0.5 rounded font-mono">data.json</code>.</li>
+        </ol>
+      </div>
+
+      <form id="githubForm" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="ghOwner" class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم (Username)</label>
+            <input id="ghOwner" type="text" placeholder="مثال: mina-samir" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-mono" dir="ltr" />
+          </div>
+          <div>
+            <label for="ghRepo" class="block text-xs font-bold text-slate-700 mb-1">اسم المستودع (Repository)</label>
+            <input id="ghRepo" type="text" placeholder="مثال: committee-tracker" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-mono" dir="ltr" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="ghBranch" class="block text-xs font-bold text-slate-700 mb-1">الفرع (Branch)</label>
+            <input id="ghBranch" type="text" value="main" placeholder="main" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-mono" dir="ltr" />
+          </div>
+          <div>
+            <label for="ghPath" class="block text-xs font-bold text-slate-700 mb-1">اسم ملف البيانات</label>
+            <input id="ghPath" type="text" value="data.json" placeholder="data.json" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-mono" dir="ltr" />
+          </div>
+        </div>
+        <div>
+          <label for="ghToken" class="block text-xs font-bold text-slate-700 mb-1">Personal Access Token</label>
+          <input id="ghToken" type="password" placeholder="github_pat_..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-mono" dir="ltr" />
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+          <input id="ghAutoSync" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" checked />
+          <span>تفعيل الحفظ التلقائي على GitHub بعد كل تعديل</span>
+        </label>
+
+        <div id="ghTestMessage" class="hidden text-xs font-semibold rounded-xl p-2.5"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button id="btnPullFromGithub" type="button" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold cursor-pointer">
+            سحب البيانات من GitHub
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="btnDisconnectGithub" type="button" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+              فصل الربط
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">
+              حفظ ومزامنة
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings & Lock Password Modal -->
+  <div id="lockModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="lock" class="w-5 h-5 text-amber-600"></i>
+          <h3 class="text-base font-extrabold text-slate-900">إعدادات قفل الأيام السابقة</h3>
+        </div>
+        <button id="btnCloseLockModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="lockModalStatusBox" class="rounded-xl p-3 text-xs font-bold bg-slate-100 text-slate-700">
+        الأيام السابقة مقفولة حالياً.
+      </div>
+
+      <form id="lockForm" class="space-y-3">
+        <div>
+          <label for="lockPasswordInput" class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور لفتح التعديل</label>
+          <input id="lockPasswordInput" type="password" inputmode="numeric" placeholder="أدخل كلمة المرور..." class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-amber-500 focus:outline-none text-sm font-mono" dir="ltr" />
+        </div>
+        <div id="lockErrorMsg" class="hidden text-xs font-bold text-rose-700 bg-rose-50 rounded-xl p-2.5"></div>
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button id="btnRelockNow" type="button" class="hidden px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold cursor-pointer">
+            إعادة القفل الآن
+          </button>
+          <div class="flex items-center gap-2 mr-auto">
+            <button id="btnCancelLockModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer">إغلاق</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold cursor-pointer">فتح القفل</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (replaces browser confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900">تأكيد الإجراء</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer">إلغاء</button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold cursor-pointer">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-80 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-semibold shadow-lg transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'committee_daily_tracker_v2';
+      const GH_CONFIG_KEY = 'committee_github_config_v1';
+      const LOCK_PASSWORD = '2252619';
+
+      const INITIAL_NAMES = [];
+
+      function getTodayStr() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function createDefaultState() {
+        return {
+          defaultTargetFiles: 10,
+          defaultTargetPapers: 100,
+          employees: INITIAL_NAMES.map((name, idx) => ({
+            id: `emp_${idx + 1}`,
+            name,
+            targetFiles: 10,
+            targetPapers: 100
+          })),
+          records: {} // { "YYYY-MM-DD": { emp_1: { files: 0, papers: 0 } } }
+        };
+      }
+
+      let state = createDefaultState();
+      let currentDate = getTodayStr();
+      let searchQuery = '';
+      let isPreviousDaysUnlocked = false;
+
+      function isCurrentDayLocked() {
+        return currentDate < getTodayStr() && !isPreviousDaysUnlocked;
+      }
+      let ghConfig = { owner: '', repo: '', branch: 'main', path: 'data.json', token: '', autoSync: true, lastSha: '' };
+      let syncTimeout = null;
+      let confirmCallback = null;
+      let toastTimer = null;
+
+      // Safe localStorage helpers
+      function loadLocal() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.employees)) {
+              state = parsed;
+            }
+          }
+          const ghRaw = localStorage.getItem(GH_CONFIG_KEY);
+          if (ghRaw) {
+            ghConfig = { ...ghConfig, ...JSON.parse(ghRaw) };
+          }
+        } catch (e) {
+          console.warn('LocalStorage read failed', e);
+        }
+      }
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.warn('LocalStorage write failed', e);
+        }
+      }
+
+      function saveGhConfig() {
+        try {
+          localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+        } catch (e) {
+          console.warn('LocalStorage gh write failed', e);
+        }
+      }
+
+      function showToast(msg, isError = false) {
+        const toast = document.getElementById('toast');
+        const text = document.getElementById('toastText');
+        text.textContent = msg;
+        toast.classList.remove('hidden', 'bg-slate-900', 'bg-rose-700');
+        toast.classList.add('flex', isError ? 'bg-rose-700' : 'bg-slate-900');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 3000);
+      }
+
+      function setSyncStatus(status, label) {
+        const dot = document.getElementById('syncStatusDot');
+        const txt = document.getElementById('syncStatusText');
+        const btnSyncNow = document.getElementById('btnSyncNow');
+        dot.className = 'w-2 h-2 rounded-full inline-block';
+        if (status === 'synced') {
+          dot.classList.add('bg-emerald-400');
+        } else if (status === 'syncing') {
+          dot.classList.add('bg-sky-400', 'animate-pulse');
+        } else if (status === 'error') {
+          dot.classList.add('bg-rose-400');
+        } else {
+          dot.classList.add('bg-amber-400');
+        }
+        txt.textContent = label;
+        if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
+          btnSyncNow.classList.remove('hidden');
+        } else {
+          btnSyncNow.classList.add('hidden');
+        }
+      }
+
+      // UTF-8 safe Base64 encode/decode for GitHub API
+      function toBase64Utf8(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin);
+      }
+
+      function fromBase64Utf8(b64) {
+        const bin = atob(b64.replace(/\n/g, ''));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+
+      async function pushToGithub(manual = false) {
+        if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+          setSyncStatus('local', 'محفوظ محلياً على الجهاز');
+          return false;
+        }
+        setSyncStatus('syncing', 'جاري الحفظ على GitHub...');
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${ghConfig.path}`;
+        try {
+          // Get current SHA if we don't have it or to avoid conflict
+          let sha = ghConfig.lastSha || undefined;
+          const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghConfig.branch || 'main')}`, {
+            headers: {
+              'Authorization': `Bearer ${ghConfig.token}`,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+          if (getRes.ok) {
+            const existing = await getRes.json();
+            sha = existing.sha;
+          } else if (getRes.status !== 404) {
+            throw new Error(`HTTP ${getRes.status}`);
+          }
+
+          const payload = {
+            message: `تحديث سجل اللجنة - ${currentDate}`,
+            content: toBase64Utf8(JSON.stringify(state, null, 2)),
+            branch: ghConfig.branch || 'main'
+          };
+          if (sha) payload.sha = sha;
+
+          const putRes = await fetch(apiUrl, {
+            method: 'PUT',
+            headers: {
+              'Authorization': `Bearer ${ghConfig.token}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (!putRes.ok) {
+            const errBody = await putRes.json().catch(() => ({}));
+            throw new Error(errBody.message || `HTTP ${putRes.status}`);
+          }
+          const saved = await putRes.json();
+          ghConfig.lastSha = saved.content?.sha || '';
+          saveGhConfig();
+          const timeStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+          setSyncStatus('synced', `تم الحفظ على GitHub (${timeStr})`);
+          if (manual) showToast('تم الحفظ والمزامنة على GitHub بنجاح');
+          return true;
+        } catch (err) {
+          console.error('GitHub push error:', err);
+          setSyncStatus('error', 'فشل المزامنة — محفوظ محلياً');
+          if (manual) showToast(`تعذر الحفظ على GitHub: ${err.message}`, true);
+          return false;
+        }
+      }
+
+      async function pullFromGithub(showFeedback = true) {
+        if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return false;
+        setSyncStatus('syncing', 'جاري سحب البيانات من GitHub...');
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${ghConfig.path}?ref=${encodeURIComponent(ghConfig.branch || 'main')}`;
+        try {
+          const res = await fetch(apiUrl, {
+            headers: {
+              'Authorization': `Bearer ${ghConfig.token}`,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+          if (res.status === 404) {
+            if (showFeedback) showToast('الملف غير موجود بعد على GitHub، سيتم إنشاؤه عند الحفظ');
+            setSyncStatus('local', 'جاهز للحفظ على GitHub');
+            return false;
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          ghConfig.lastSha = data.sha;
+          saveGhConfig();
+          const parsed = JSON.parse(fromBase64Utf8(data.content));
+          if (parsed && Array.isArray(parsed.employees)) {
+            state = parsed;
+            saveLocal();
+            render();
+          }
+          setSyncStatus('synced', 'تم تحديث البيانات من GitHub');
+          if (showFeedback) showToast('تم سحب أحدث بيانات من GitHub');
+          return true;
+        } catch (err) {
+          console.error('GitHub pull error:', err);
+          setSyncStatus('error', 'تعذر السحب من GitHub');
+          if (showFeedback) showToast(`خطأ في السحب: ${err.message}`, true);
+          return false;
+        }
+      }
+
+      function scheduleSave() {
+        saveLocal();
+        if (ghConfig.owner && ghConfig.repo && ghConfig.token && ghConfig.autoSync) {
+          setSyncStatus('syncing', 'جاري التحضير للحفظ على GitHub...');
+          clearTimeout(syncTimeout);
+          syncTimeout = setTimeout(() => {
+            pushToGithub(false);
+          }, 1500);
+        } else {
+          setSyncStatus('local', 'محفوظ محلياً على الجهاز');
+        }
+      }
+
+      function getDayRecord(empId) {
+        if (!state.records[currentDate]) return { files: 0, papers: 0 };
+        return state.records[currentDate][empId] || { files: 0, papers: 0 };
+      }
+
+      function setDayRecord(empId, field, value) {
+        if (isCurrentDayLocked()) {
+          showToast('هذا اليوم مقفول — افتح القفل من الإعدادات أولاً', true);
+          return;
+        }
+        const cleanVal = Math.max(0, parseInt(value, 10) || 0);
+        if (!state.records[currentDate]) state.records[currentDate] = {};
+        if (!state.records[currentDate][empId]) state.records[currentDate][empId] = { files: 0, papers: 0 };
+        state.records[currentDate][empId][field] = cleanVal;
+        scheduleSave();
+        updateTotalsAndRowStatus(empId);
+      }
+
+      function getStatusInfo(rec, emp) {
+        const tf = emp.targetFiles || 0;
+        const tp = emp.targetPapers || 0;
+        if (rec.files === 0 && rec.papers === 0) {
+          return { label: 'لم يبدأ', cls: 'bg-slate-100 text-slate-500' };
+        }
+        const filesOk = tf === 0 || rec.files >= tf;
+        const papersOk = tp === 0 || rec.papers >= tp;
+        if (filesOk && papersOk) {
+          return { label: 'حقق التارجت', cls: 'bg-emerald-100 text-emerald-700' };
+        }
+        if ((tf > 0 && rec.files >= tf * 0.6) || (tp > 0 && rec.papers >= tp * 0.6)) {
+          return { label: 'قريب من التارجت', cls: 'bg-amber-100 text-amber-700' };
+        }
+        return { label: 'أقل من التارجت', cls: 'bg-rose-100 text-rose-700' };
+      }
+
+      function updateTotalsAndRowStatus(changedEmpId) {
+        let totalFiles = 0;
+        let totalPapers = 0;
+        let targetFiles = 0;
+        let targetPapers = 0;
+        let activeCount = 0;
+
+        state.employees.forEach((emp) => {
+          const rec = getDayRecord(emp.id);
+          totalFiles += rec.files;
+          totalPapers += rec.papers;
+          targetFiles += Number(emp.targetFiles || 0);
+          targetPapers += Number(emp.targetPapers || 0);
+          if (rec.files > 0 || rec.papers > 0) activeCount++;
+
+          if (changedEmpId === emp.id) {
+            const badge = document.getElementById(`status_${emp.id}`);
+            if (badge) {
+              const st = getStatusInfo(rec, emp);
+              badge.textContent = st.label;
+              badge.className = `inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${st.cls}`;
+            }
+          }
+        });
+
+        document.getElementById('kpiTotalFiles').textContent = totalFiles.toLocaleString('en-US');
+        document.getElementById('kpiTargetFiles').textContent = targetFiles.toLocaleString('en-US');
+        document.getElementById('kpiTotalPapers').textContent = totalPapers.toLocaleString('en-US');
+        document.getElementById('kpiTargetPapers').textContent = targetPapers.toLocaleString('en-US');
+        document.getElementById('kpiEmployeesCount').textContent = state.employees.length;
+        document.getElementById('kpiActiveCount').textContent = `سجلوا شغل اليوم: ${activeCount} من ${state.employees.length}`;
+
+        const filesPct = targetFiles > 0 ? Math.min(100, Math.round((totalFiles / targetFiles) * 100)) : 0;
+        const papersPct = targetPapers > 0 ? Math.min(100, Math.round((totalPapers / targetPapers) * 100)) : 0;
+        document.getElementById('kpiFilesBar').style.width = `${filesPct}%`;
+        document.getElementById('kpiPapersBar').style.width = `${papersPct}%`;
+
+        document.getElementById('footTargetFiles').textContent = targetFiles.toLocaleString('en-US');
+        document.getElementById('footTargetPapers').textContent = targetPapers.toLocaleString('en-US');
+        document.getElementById('footTotalFiles').textContent = totalFiles.toLocaleString('en-US');
+        document.getElementById('footTotalPapers').textContent = totalPapers.toLocaleString('en-US');
+
+        const overallPct = targetFiles > 0 ? Math.round((totalFiles / targetFiles) * 100) : 0;
+        document.getElementById('footOverallPct').textContent = `${overallPct}% من التارجت`;
+      }
+
+      function render() {
+        const locked = isCurrentDayLocked();
+        const lockBanner = document.getElementById('lockBanner');
+        const btnBannerUnlock = document.getElementById('btnBannerUnlock');
+        const lockBannerText = document.getElementById('lockBannerText');
+        if (locked) {
+          lockBanner.classList.remove('hidden', 'border-emerald-300', 'bg-emerald-50', 'text-emerald-900');
+          lockBanner.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-900');
+          lockBannerText.textContent = 'هذا اليوم مقفول تلقائياً — ممنوع التعديل على الأيام السابقة إلا من الإعدادات بكلمة المرور.';
+          btnBannerUnlock.classList.remove('hidden');
+        } else if (currentDate < getTodayStr() && isPreviousDaysUnlocked) {
+          lockBanner.classList.remove('hidden', 'border-amber-300', 'bg-amber-50', 'text-amber-900');
+          lockBanner.classList.add('border-emerald-300', 'bg-emerald-50', 'text-emerald-900');
+          lockBannerText.textContent = 'الأيام السابقة مفتوحة مؤقتاً للتعديل عبر كلمة المرور.';
+          btnBannerUnlock.classList.add('hidden');
+        } else {
+          lockBanner.classList.add('hidden');
+        }
+
+        const btnAddEmp = document.getElementById('btnAddEmployee');
+        const btnClearDay = document.getElementById('btnClearDay');
+        const btnApplyTarget = document.getElementById('btnApplyDefaultTarget');
+        btnAddEmp.disabled = locked;
+        btnClearDay.disabled = locked;
+        btnApplyTarget.disabled = locked;
+        btnAddEmp.classList.toggle('opacity-50', locked);
+        btnClearDay.classList.toggle('opacity-50', locked);
+        btnApplyTarget.classList.toggle('opacity-50', locked);
+
+        document.getElementById('datePicker').value = currentDate;
+        document.getElementById('defaultTargetFiles').value = state.defaultTargetFiles;
+        document.getElementById('defaultTargetPapers').value = state.defaultTargetPapers;
+
+        const dateObj = new Date(currentDate + 'T00:00:00');
+        document.getElementById('dateLabelBadge').textContent = isNaN(dateObj)
+          ? currentDate
+          : dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+
+        const tbody = document.getElementById('employeesTableBody');
+        tbody.innerHTML = '';
+
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = state.employees.filter((e) => !q || e.name.toLowerCase().includes(q));
+
+        if (filtered.length === 0) {
+          const tr = document.createElement('tr');
+          const msg = state.employees.length === 0
+            ? 'لا يوجد موظفون مضافون بعد — اضغط «إضافة موظف» لبدء التسجيل.'
+            : 'لا يوجد موظفون مطابقون للبحث';
+          tr.innerHTML = `<td colspan="7" class="py-10 text-center text-slate-400 text-sm font-semibold">${msg}</td>`;
+          tbody.appendChild(tr);
+        } else {
+          filtered.forEach((emp, idx) => {
+            const rec = getDayRecord(emp.id);
+            const st = getStatusInfo(rec, emp);
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50/80 transition';
+            tr.innerHTML = `
+              <td class="py-2.5 px-3 text-center text-xs font-bold text-slate-400 tabular-nums">${idx + 1}</td>
+              <td class="py-2.5 px-3">
+                <div class="font-bold text-slate-800">${escapeHtml(emp.name)}</div>
+              </td>
+              <td class="py-2.5 px-2 text-center text-xs text-slate-500 tabular-nums">
+                <span class="px-2 py-1 rounded-lg bg-slate-100 font-semibold">${emp.targetFiles} ملف / ${emp.targetPapers} ورق</span>
+              </td>
+              <td class="py-2.5 px-2">
+                <div class="flex items-center justify-center gap-1">
+                  <button type="button" ${locked ? 'disabled' : ''} data-action="step" data-id="${emp.id}" data-field="files" data-delta="-1" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold ${locked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">-</button>
+                  <input type="number" min="0" inputmode="numeric" ${locked ? 'disabled' : ''} data-id="${emp.id}" data-field="files" value="${rec.files}" class="w-16 h-8 text-center rounded-lg border border-slate-200 focus:border-emerald-500 focus:outline-none font-bold text-slate-900 tabular-nums ${locked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''}" />
+                  <button type="button" ${locked ? 'disabled' : ''} data-action="step" data-id="${emp.id}" data-field="files" data-delta="1" class="w-8 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold ${locked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">+</button>
+                </div>
+              </td>
+              <td class="py-2.5 px-2">
+                <div class="flex items-center justify-center gap-1">
+                  <button type="button" ${locked ? 'disabled' : ''} data-action="step" data-id="${emp.id}" data-field="papers" data-delta="-1" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold ${locked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">-</button>
+                  <input type="number" min="0" inputmode="numeric" ${locked ? 'disabled' : ''} data-id="${emp.id}" data-field="papers" value="${rec.papers}" class="w-16 h-8 text-center rounded-lg border border-slate-200 focus:border-sky-500 focus:outline-none font-bold text-slate-900 tabular-nums ${locked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''}" />
+                  <button type="button" ${locked ? 'disabled' : ''} data-action="step" data-id="${emp.id}" data-field="papers" data-delta="1" class="w-8 h-8 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold ${locked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">+</button>
+                </div>
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                <span id="status_${emp.id}" class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${st.cls}">${st.label}</span>
+              </td>
+              <td class="py-2.5 px-2 text-center">
+                <div class="flex items-center justify-center gap-1">
+                  <button type="button" ${locked ? 'disabled' : ''} data-action="edit" data-id="${emp.id}" title="تعديل" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 ${locked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button type="button" ${locked ? 'disabled' : ''} data-action="delete" data-id="${emp.id}" title="حذف" class="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 ${locked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+
+        updateTotalsAndRowStatus(null);
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onOk;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        const modal = document.getElementById('confirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        confirmCallback = null;
+      }
+
+      function openEmployeeModal(emp = null) {
+        document.getElementById('employeeModalTitle').textContent = emp ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد';
+        document.getElementById('empIdInput').value = emp ? emp.id : '';
+        document.getElementById('empNameInput').value = emp ? emp.name : '';
+        document.getElementById('empTargetFilesInput').value = emp ? emp.targetFiles : state.defaultTargetFiles;
+        document.getElementById('empTargetPapersInput').value = emp ? emp.targetPapers : state.defaultTargetPapers;
+        const modal = document.getElementById('employeeModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.getElementById('empNameInput').focus();
+      }
+
+      function closeEmployeeModal() {
+        const modal = document.getElementById('employeeModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function openGithubModal() {
+        document.getElementById('ghOwner').value = ghConfig.owner || '';
+        document.getElementById('ghRepo').value = ghConfig.repo || '';
+        document.getElementById('ghBranch').value = ghConfig.branch || 'main';
+        document.getElementById('ghPath').value = ghConfig.path || 'data.json';
+        document.getElementById('ghToken').value = ghConfig.token || '';
+        document.getElementById('ghAutoSync').checked = ghConfig.autoSync !== false;
+        document.getElementById('ghTestMessage').classList.add('hidden');
+        const modal = document.getElementById('githubModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeGithubModal() {
+        const modal = document.getElementById('githubModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function shiftDate(days) {
+        const d = new Date(currentDate + 'T00:00:00');
+        d.setDate(d.getDate() + days);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        currentDate = `${yyyy}-${mm}-${dd}`;
+        render();
+      }
+
+      // Event Listeners
+      document.getElementById('employeesTableBody').addEventListener('input', (e) => {
+        const target = e.target;
+        if (target.tagName === 'INPUT' && target.dataset.id) {
+          setDayRecord(target.dataset.id, target.dataset.field, target.value);
+        }
+      });
+
+      document.getElementById('employeesTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        if (isCurrentDayLocked()) {
+          showToast('هذا اليوم مقفول — افتح القفل من الإعدادات أولاً', true);
+          return;
+        }
+        const action = btn.dataset.action;
+        const empId = btn.dataset.id;
+
+        if (action === 'step') {
+          const field = btn.dataset.field;
+          const delta = parseInt(btn.dataset.delta, 10);
+          const rec = getDayRecord(empId);
+          const nextVal = Math.max(0, (rec[field] || 0) + delta);
+          setDayRecord(empId, field, nextVal);
+          const input = document.querySelector(`input[data-id="${empId}"][data-field="${field}"]`);
+          if (input) input.value = nextVal;
+        } else if (action === 'edit') {
+          const emp = state.employees.find((x) => x.id === empId);
+          if (emp) openEmployeeModal(emp);
+        } else if (action === 'delete') {
+          const emp = state.employees.find((x) => x.id === empId);
+          if (!emp) return;
+          openConfirm('حذف موظف', `هل تريد حذف "${emp.name}" من قائمة اللجنة؟`, () => {
+            state.employees = state.employees.filter((x) => x.id !== empId);
+            scheduleSave();
+            render();
+            showToast('تم حذف الموظف');
+          });
+        }
+      });
+
+      document.getElementById('datePicker').addEventListener('change', (e) => {
+        if (e.target.value) {
+          currentDate = e.target.value;
+          render();
+        }
+      });
+      document.getElementById('btnPrevDay').addEventListener('click', () => shiftDate(-1));
+      document.getElementById('btnNextDay').addEventListener('click', () => shiftDate(1));
+      document.getElementById('btnToday').addEventListener('click', () => {
+        currentDate = getTodayStr();
+        render();
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        render();
+      });
+
+      document.getElementById('btnApplyDefaultTarget').addEventListener('click', () => {
+        const tf = Math.max(0, parseInt(document.getElementById('defaultTargetFiles').value, 10) || 0);
+        const tp = Math.max(0, parseInt(document.getElementById('defaultTargetPapers').value, 10) || 0);
+        state.defaultTargetFiles = tf;
+        state.defaultTargetPapers = tp;
+        state.employees.forEach((emp) => {
+          emp.targetFiles = tf;
+          emp.targetPapers = tp;
+        });
+        scheduleSave();
+        render();
+        showToast('تم تطبيق التارجت العام على جميع الموظفين');
+      });
+
+      document.getElementById('btnClearDay').addEventListener('click', () => {
+        openConfirm('تصفير بيانات اليوم', `هل تريد تصفير أرقام الملفات والأوراق ليوم ${currentDate}؟`, () => {
+          delete state.records[currentDate];
+          scheduleSave();
+          render();
+          showToast('تم تصفير بيانات اليوم');
+        });
+      });
+
+      // Lock Settings Modal
+      function openLockModal() {
+        const statusBox = document.getElementById('lockModalStatusBox');
+        const btnRelock = document.getElementById('btnRelockNow');
+        const errBox = document.getElementById('lockErrorMsg');
+        document.getElementById('lockPasswordInput').value = '';
+        errBox.classList.add('hidden');
+        if (isPreviousDaysUnlocked) {
+          statusBox.textContent = 'الأيام السابقة مفتوحة حالياً للتعديل.';
+          statusBox.className = 'rounded-xl p-3 text-xs font-bold bg-emerald-50 text-emerald-800';
+          btnRelock.classList.remove('hidden');
+        } else {
+          statusBox.textContent = 'الأيام السابقة مقفولة حالياً. أدخل كلمة المرور لفتح التعديل.';
+          statusBox.className = 'rounded-xl p-3 text-xs font-bold bg-amber-50 text-amber-800';
+          btnRelock.classList.add('hidden');
+        }
+        const modal = document.getElementById('lockModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.getElementById('lockPasswordInput').focus();
+      }
+
+      function closeLockModal() {
+        const modal = document.getElementById('lockModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      document.getElementById('btnLockSettings').addEventListener('click', openLockModal);
+      document.getElementById('btnBannerUnlock').addEventListener('click', openLockModal);
+      document.getElementById('btnCloseLockModal').addEventListener('click', closeLockModal);
+      document.getElementById('btnCancelLockModal').addEventListener('click', closeLockModal);
+
+      document.getElementById('lockForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('lockPasswordInput').value.trim();
+        const errBox = document.getElementById('lockErrorMsg');
+        if (val === LOCK_PASSWORD) {
+          isPreviousDaysUnlocked = true;
+          closeLockModal();
+          render();
+          showToast('تم فتح قفل الأيام السابقة بنجاح');
+        } else {
+          errBox.textContent = 'كلمة المرور غير صحيحة.';
+          errBox.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnRelockNow').addEventListener('click', () => {
+        isPreviousDaysUnlocked = false;
+        closeLockModal();
+        render();
+        showToast('تم إعادة قفل الأيام السابقة');
+      });
+
+      // Employee Modal
+      document.getElementById('btnAddEmployee').addEventListener('click', () => {
+        if (isCurrentDayLocked()) {
+          showToast('هذا اليوم مقفول — افتح القفل من الإعدادات أولاً', true);
+          return;
+        }
+        openEmployeeModal(null);
+      });
+      document.getElementById('btnCloseEmployeeModal').addEventListener('click', closeEmployeeModal);
+      document.getElementById('btnCancelEmployeeModal').addEventListener('click', closeEmployeeModal);
+      document.getElementById('employeeForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('empIdInput').value;
+        const name = document.getElementById('empNameInput').value.trim();
+        const targetFiles = Math.max(0, parseInt(document.getElementById('empTargetFilesInput').value, 10) || 0);
+        const targetPapers = Math.max(0, parseInt(document.getElementById('empTargetPapersInput').value, 10) || 0);
+        if (!name) return;
+
+        if (id) {
+          const emp = state.employees.find((x) => x.id === id);
+          if (emp) {
+            emp.name = name;
+            emp.targetFiles = targetFiles;
+            emp.targetPapers = targetPapers;
+          }
+          showToast('تم تحديث بيانات الموظف');
+        } else {
+          state.employees.push({
+            id: `emp_${Date.now()}`,
+            name,
+            targetFiles,
+            targetPapers
+          });
+          showToast('تمت إضافة الموظف بنجاح');
+        }
+        scheduleSave();
+        closeEmployeeModal();
+        render();
+      });
+
+      // GitHub Modal
+      document.getElementById('btnGithubSettings').addEventListener('click', openGithubModal);
+      document.getElementById('btnCloseGithubModal').addEventListener('click', closeGithubModal);
+      document.getElementById('btnSyncNow').addEventListener('click', () => pushToGithub(true));
+
+      document.getElementById('githubForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        ghConfig.owner = document.getElementById('ghOwner').value.trim();
+        ghConfig.repo = document.getElementById('ghRepo').value.trim();
+        ghConfig.branch = document.getElementById('ghBranch').value.trim() || 'main';
+        ghConfig.path = document.getElementById('ghPath').value.trim() || 'data.json';
+        ghConfig.token = document.getElementById('ghToken').value.trim();
+        ghConfig.autoSync = document.getElementById('ghAutoSync').checked;
+        saveGhConfig();
+
+        const msgBox = document.getElementById('ghTestMessage');
+        if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+          msgBox.textContent = 'برجاء كتابة اسم المستخدم واسم المستودع والـ Token.';
+          msgBox.className = 'text-xs font-semibold rounded-xl p-2.5 bg-rose-50 text-rose-700';
+          msgBox.classList.remove('hidden');
+          return;
+        }
+        const ok = await pushToGithub(true);
+        if (ok) {
+          closeGithubModal();
+        } else {
+          msgBox.textContent = 'فشل الاتصال بـ GitHub. تأكد من الاسم والمستودع وصلاحية الـ Token (Contents: Read & Write).';
+          msgBox.className = 'text-xs font-semibold rounded-xl p-2.5 bg-rose-50 text-rose-700';
+          msgBox.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnPullFromGithub').addEventListener('click', async () => {
+        ghConfig.owner = document.getElementById('ghOwner').value.trim();
+        ghConfig.repo = document.getElementById('ghRepo').value.trim();
+        ghConfig.branch = document.getElementById('ghBranch').value.trim() || 'main';
+        ghConfig.path = document.getElementById('ghPath').value.trim() || 'data.json';
+        ghConfig.token = document.getElementById('ghToken').value.trim();
+        saveGhConfig();
+        const ok = await pullFromGithub(true);
+        if (ok) closeGithubModal();
+      });
+
+      document.getElementById('btnDisconnectGithub').addEventListener('click', () => {
+        ghConfig = { owner: '', repo: '', branch: 'main', path: 'data.json', token: '', autoSync: true, lastSha: '' };
+        saveGhConfig();
+        setSyncStatus('local', 'محفوظ محلياً على الجهاز');
+        closeGithubModal();
+        showToast('تم فصل الربط مع GitHub');
+      });
+
+      // Confirm Modal
+      document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
+
+      // Copy Report
+      document.getElementById('btnCopyReport').addEventListener('click', async () => {
+        let totalF = 0;
+        let totalP = 0;
+        const lines = [`📊 *تقرير الشغل اليومي للجنة — ${currentDate}*`, ''];
+        state.employees.forEach((emp, i) => {
+          const rec = getDayRecord(emp.id);
+          totalF += rec.files;
+          totalP += rec.papers;
+          lines.push(`${i + 1}. ${emp.name}: ${rec.files} ملف | ${rec.papers} ورقة`);
+        });
+        lines.push('', `✅ *الإجمالي الكلي:* ${totalF} ملف | ${totalP} ورقة`);
+        const reportText = lines.join('\n');
+
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(reportText);
+          } else {
+            throw new Error('fallback');
+          }
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = reportText;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast('تم نسخ التقرير اليومي للحافظة');
+      });
+
+      function getReportDateLabels(dateStr) {
+        const parts = (dateStr || getTodayStr()).split('-');
+        const yyyy = parts[0] || '';
+        const mm = parts[1] || '';
+        const dd = parts[2] || '';
+        return {
+          slash: `${dd}/${mm}/${yyyy}`,
+          dash: `${dd}-${mm}-${yyyy}`
+        };
+      }
+
+      function buildExportSummaryData() {
+        let totalF = 0;
+        let totalP = 0;
+        let targetF = 0;
+        let targetP = 0;
+        const items = state.employees.map((emp, i) => {
+          const rec = getDayRecord(emp.id);
+          const st = getStatusInfo(rec, emp);
+          totalF += rec.files;
+          totalP += rec.papers;
+          targetF += Number(emp.targetFiles || 0);
+          targetP += Number(emp.targetPapers || 0);
+          return {
+            index: i + 1,
+            name: emp.name,
+            targetFiles: emp.targetFiles || 0,
+            targetPapers: emp.targetPapers || 0,
+            files: rec.files,
+            papers: rec.papers,
+            status: st.label
+          };
+        });
+        const pct = targetF > 0 ? Math.round((totalF / targetF) * 100) : 0;
+        return { items, totalF, totalP, targetF, targetP, pct };
+      }
+
+      // Export CSV
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const { items, totalF, totalP } = buildExportSummaryData();
+        const { slash, dash } = getReportDateLabels(currentDate);
+        const rows = [['م', 'اسم الموظف', 'تارجت الملفات', 'تارجت الورق', 'عدد الملفات', 'عدد الورق', 'الحالة', 'التاريخ']];
+        items.forEach((it) => {
+          rows.push([it.index, it.name, it.targetFiles, it.targetPapers, it.files, it.papers, it.status, slash]);
+        });
+        rows.push(['', 'الإجمالي الكلي', '', '', totalF, totalP, '', slash]);
+
+        const csvContent = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `تقرير ${dash}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`تم تنزيل تقرير ${dash}.csv`);
+      });
+
+      // Export Word (.doc)
+      document.getElementById('btnExportWord').addEventListener('click', () => {
+        const { items, totalF, totalP, targetF, targetP, pct } = buildExportSummaryData();
+        const { slash, dash } = getReportDateLabels(currentDate);
+
+        const rowsHtml = items.map((it) => `
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${it.index}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px;font-weight:bold;">${escapeHtml(it.name)}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${it.targetFiles} ملف / ${it.targetPapers} ورق</td>
+            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;font-weight:bold;">${it.files}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;font-weight:bold;">${it.papers}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${escapeHtml(it.status)}</td>
+          </tr>
+        `).join('');
+
+        const wordHtml = `
+          <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                xmlns:w="urn:schemas-microsoft-com:office:word"
+                xmlns="http://www.w3.org/TR/REC-html40"
+                dir="rtl" lang="ar">
+          <head>
+            <meta charset="utf-8" />
+            <title>تقرير ${slash}</title>
+            <style>
+              body { font-family: 'Cairo', 'Arial', sans-serif; direction: rtl; text-align: right; color: #0f172a; }
+              table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+              th { background-color: #0f172a; color: #ffffff; border: 1px solid #0f172a; padding: 8px; text-align: center; }
+            </style>
+          </head>
+          <body>
+            <h2 style="margin:0 0 6px 0;color:#0f172a;">تقرير الشغل اليومي للجنة</h2>
+            <p style="margin:0 0 12px 0;color:#475569;font-size:13px;">التاريخ: <strong>${slash}</strong> | عدد الموظفين: <strong>${items.length}</strong> | نسبة الإنجاز: <strong>${pct}%</strong></p>
+            <table>
+              <thead>
+                <tr>
+                  <th>م</th>
+                  <th>اسم الموظف</th>
+                  <th>التارجت (ملفات / ورق)</th>
+                  <th>عدد الملفات</th>
+                  <th>عدد الورق</th>
+                  <th>الحالة</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml || '<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:12px;text-align:center;">لا توجد بيانات مسجلة</td></tr>'}
+              </tbody>
+              <tfoot>
+                <tr style="background-color:#e2e8f0;font-weight:bold;">
+                  <td colspan="2" style="border:1px solid #94a3b8;padding:8px;text-align:center;">الإجمالي الكلي للجنة</td>
+                  <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${targetF} ملف / ${targetP} ورق</td>
+                  <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${totalF}</td>
+                  <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${totalP}</td>
+                  <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${pct}%</td>
+                </tr>
+              </tfoot>
+            </table>
+          </body>
+          </html>
+        `;
+
+        const blob = new Blob(['\uFEFF', wordHtml], { type: 'application/msword;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `تقرير ${dash}.doc`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`تم تنزيل ملف Word: تقرير ${dash}.doc`);
+      });
+
+      // Export PDF
+      document.getElementById('btnExportPdf').addEventListener('click', async () => {
+        if (!window.html2pdf) {
+          showToast('مكتبة PDF لم تُحمّل بعد — تأكد من الاتصال بالإنترنت', true);
+          return;
+        }
+        const { items, totalF, totalP, targetF, targetP, pct } = buildExportSummaryData();
+        const { slash, dash } = getReportDateLabels(currentDate);
+
+        const wrapper = document.createElement('div');
+        wrapper.style.position = 'fixed';
+        wrapper.style.left = '-9999px';
+        wrapper.style.top = '0';
+        wrapper.style.width = '760px';
+        wrapper.style.background = '#ffffff';
+        wrapper.dir = 'rtl';
+
+        const rowsHtml = items.map((it) => `
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${it.index}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px;font-weight:700;">${escapeHtml(it.name)}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;color:#475569;">${it.targetFiles} / ${it.targetPapers}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;font-weight:700;">${it.files}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;font-weight:700;">${it.papers}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${escapeHtml(it.status)}</td>
+          </tr>
+        `).join('');
+
+        wrapper.innerHTML = `
+          <div style="font-family:'Cairo',Arial,sans-serif;padding:18px;color:#0f172a;direction:rtl;">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">
+              <div>
+                <h1 style="margin:0;font-size:20px;font-weight:800;">تقرير الشغل اليومي للجنة</h1>
+                <div style="font-size:13px;color:#475569;margin-top:4px;">التاريخ: <strong>${slash}</strong></div>
+              </div>
+              <div style="text-align:left;font-size:12px;color:#334155;">
+                <div>إجمالي الملفات: <strong>${totalF}</strong> من ${targetF}</div>
+                <div>إجمالي الورق: <strong>${totalP}</strong> من ${targetP}</div>
+              </div>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <thead>
+                <tr style="background:#0f172a;color:#ffffff;">
+                  <th style="border:1px solid #0f172a;padding:8px;text-align:center;">م</th>
+                  <th style="border:1px solid #0f172a;padding:8px;text-align:right;">اسم الموظف</th>
+                  <th style="border:1px solid #0f172a;padding:8px;text-align:center;">التارجت</th>
+                  <th style="border:1px solid #0f172a;padding:8px;text-align:center;">عدد الملفات</th>
+                  <th style="border:1px solid #0f172a;padding:8px;text-align:center;">عدد الورق</th>
+                  <th style="border:1px solid #0f172a;padding:8px;text-align:center;">الحالة</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml || '<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:12px;text-align:center;">لا توجد بيانات مسجلة</td></tr>'}
+              </tbody>
+              <tfoot>
+                <tr style="background:#f1f5f9;font-weight:800;">
+                  <td colspan="2" style="border:1px solid #94a3b8;padding:9px;text-align:center;">الإجمالي الكلي للجنة</td>
+                  <td style="border:1px solid #94a3b8;padding:9px;text-align:center;">${targetF} / ${targetP}</td>
+                  <td style="border:1px solid #94a3b8;padding:9px;text-align:center;color:#047857;">${totalF}</td>
+                  <td style="border:1px solid #94a3b8;padding:9px;text-align:center;color:#0369a1;">${totalP}</td>
+                  <td style="border:1px solid #94a3b8;padding:9px;text-align:center;">${pct}%</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        `;
+        document.body.appendChild(wrapper);
+        showToast('جاري تجهيز ملف PDF...');
+        try {
+          await window.html2pdf().set({
+            margin: 10,
+            filename: `تقرير ${dash}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          }).from(wrapper).save();
+          showToast(`تم تنزيل ملف PDF: تقرير ${dash}.pdf`);
+        } catch (err) {
+          console.error('PDF export error', err);
+          showToast('تعذر إنشاء ملف PDF', true);
+        } finally {
+          document.body.removeChild(wrapper);
+        }
+      });
+
+      // Init
+      loadLocal();
+      render();
+      if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
+        setSyncStatus('synced', 'مربوط بـ GitHub (تلقائي)');
+      } else {
+        setSyncStatus('local', 'محفوظ محلياً على الجهاز');
+      }
+    })();
+  </script>
+</body>
+</html>
