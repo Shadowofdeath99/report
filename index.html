@@ -505,7 +505,15 @@
             <option value="إدارة القيودات"></option>
           </datalist>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <input id="empNoTargetInput" type="checkbox" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+          <span>مساندة إدارية (بدون تارجت ملفات وأوراق)</span>
+        </label>
+        <div>
+          <label for="empRoleNoteInput" class="block text-xs font-bold text-slate-700 mb-1">المهام / الوصف الوظيفي (اختياري)</label>
+          <textarea id="empRoleNoteInput" rows="2" placeholder="مثال: المساعدة بأعمال اللجنة ونقل وفتح وقفل الملفات..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-xs"></textarea>
+        </div>
+        <div id="empTargetsWrapper" class="grid grid-cols-2 gap-3">
           <div>
             <label for="empTargetFilesInput" class="block text-xs font-bold text-slate-700 mb-1">تارجت الملفات اليومي</label>
             <input id="empTargetFilesInput" type="number" min="0" required inputmode="numeric" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm tabular-nums" />
@@ -683,14 +691,14 @@
 
       const OFFICIAL_ROSTER = [
         { name: 'ميلاد اسحاق', department: 'الإدارة المركزية للسياحة والمصايف' },
-        { name: 'مينا سمير', department: 'الإدارة المركزية للسياحة والمصايف' },
+        { name: 'مينا سمير', department: 'الإدارة المركزية للسياحة والمصايف', noTarget: true, roleNote: 'المساعدة بأعمال اللجنة من نقل الملفات من وإلى اللجنة وتيسير أعمال اللجنة (فتح وقفل الملفات قبل وبعد العمل في الملف) + تنظيم وترتيب الملفات بالأرشيف' },
         { name: 'كامل محمد', department: 'الإدارة المركزية للسياحة والمصايف' },
         { name: 'جابر عبد القادر', department: 'الإدارة المركزية للسياحة والمصايف' },
         { name: 'عزة حافظ', department: 'الإدارة المركزية للسياحة والمصايف' },
         { name: 'مختار', department: 'إدارة الشئون الإدارية' },
-        { name: 'على عاشور', department: 'إدارة الشئون الإدارية' },
+        { name: 'على عاشور', department: 'إدارة الشئون الإدارية', noTarget: true, roleNote: 'المساعدة بأعمال اللجنة من نقل الملفات من وإلى اللجنة وتيسير أعمال اللجنة (فتح وقفل الملفات قبل وبعد العمل في الملف)' },
         { name: 'شيماء جمال', department: 'إدارة الشئون الإدارية' },
-        { name: 'السيد عبد اللاه', department: 'إدارة الشئون الإدارية' },
+        { name: 'السيد عبد اللاه', department: 'إدارة الشئون الإدارية', noTarget: true, roleNote: 'المساعدة بأعمال اللجنة من نقل الملفات من وإلى اللجنة وتيسير أعمال اللجنة (فتح وقفل الملفات قبل وبعد العمل في الملف)' },
         { name: 'هاني جابر', department: 'الإدارة القانونية' },
         { name: 'دينا حسن', department: 'إدارة أملاك الدولة' },
         { name: 'حسين صابر', department: 'إدارة أملاك الدولة' },
@@ -1017,6 +1025,9 @@
         if (att && (att.status === 'absent' || att.status === 'leave')) {
           return ATTENDANCE_STATUS_MAP[att.status];
         }
+        if (emp.noTarget) {
+          return { label: 'مساندة إدارية', cls: 'bg-indigo-100 text-indigo-700' };
+        }
         const tf = emp.targetFiles || 0;
         const tp = emp.targetPapers || 0;
         if (rec.files === 0 && rec.papers === 0) {
@@ -1046,8 +1057,10 @@
           totalFiles += rec.files;
           totalPapers += rec.papers;
           if (!isExcused) {
-            targetFiles += Number(emp.targetFiles || 0);
-            targetPapers += Number(emp.targetPapers || 0);
+            if (!emp.noTarget) {
+              targetFiles += Number(emp.targetFiles || 0);
+              targetPapers += Number(emp.targetPapers || 0);
+            }
             presentCount++;
           }
           if (rec.files > 0 || rec.papers > 0) activeCount++;
@@ -1120,9 +1133,12 @@
               <td class="py-2.5 px-3">
                 <button type="button" data-action="profile" data-id="${emp.id}" class="text-right font-bold text-slate-800 hover:text-emerald-700 transition cursor-pointer block">${escapeHtml(emp.name)}</button>
                 ${emp.department ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(emp.department)}</div>` : ''}
+                ${emp.roleNote ? `<div class="text-[11px] text-indigo-700 bg-indigo-50/80 rounded-lg px-2 py-1 mt-1 leading-relaxed">${escapeHtml(emp.roleNote)}</div>` : ''}
               </td>
               <td class="py-2.5 px-2 text-center text-xs text-slate-500 tabular-nums">
-                <span class="px-2 py-1 rounded-lg bg-slate-100 font-semibold">${emp.targetFiles} ملف / ${emp.targetPapers} ورق</span>
+                ${emp.noTarget
+                  ? `<span class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">بدون تارجت</span>`
+                  : `<span class="px-2 py-1 rounded-lg bg-slate-100 font-semibold">${emp.targetFiles} ملف / ${emp.targetPapers} ورق</span>`}
               </td>
               <td class="py-2.5 px-2">
                 <div class="flex items-center justify-center gap-1">
@@ -1254,7 +1270,7 @@
 
             files += rec.files;
             papers += rec.papers;
-            if (!isExcused) {
+            if (!isExcused && !emp.noTarget) {
               targetFiles += Number(emp.targetFiles || 0);
               targetPapers += Number(emp.targetPapers || 0);
             }
@@ -1361,8 +1377,8 @@
           if (!item) return;
 
           document.getElementById('profName').textContent = item.emp.name;
-          document.getElementById('profDept').textContent = item.emp.department || 'عضو اللجنة';
-          document.getElementById('profDailyTarget').textContent = `${item.emp.targetFiles} ملف / ${item.emp.targetPapers} ورق`;
+          document.getElementById('profDept').textContent = (item.emp.department || 'عضو اللجنة') + (item.emp.roleNote ? ` — ${item.emp.roleNote}` : '');
+          document.getElementById('profDailyTarget').textContent = item.emp.noTarget ? 'مساندة إدارية (بدون تارجت)' : `${item.emp.targetFiles} ملف / ${item.emp.targetPapers} ورق`;
           document.getElementById('profFiles').textContent = item.files.toLocaleString('en-US');
           document.getElementById('profTargetFiles').textContent = `المستهدف: ${item.targetFiles.toLocaleString('en-US')}`;
           document.getElementById('profPapers').textContent = item.papers.toLocaleString('en-US');
@@ -1476,8 +1492,11 @@
         document.getElementById('empIdInput').value = emp ? emp.id : '';
         document.getElementById('empNameInput').value = emp ? emp.name : '';
         document.getElementById('empDeptInput').value = emp ? (emp.department || '') : '';
+        document.getElementById('empNoTargetInput').checked = emp ? Boolean(emp.noTarget) : false;
+        document.getElementById('empRoleNoteInput').value = emp ? (emp.roleNote || '') : '';
         document.getElementById('empTargetFilesInput').value = emp ? emp.targetFiles : state.defaultTargetFiles;
         document.getElementById('empTargetPapersInput').value = emp ? emp.targetPapers : state.defaultTargetPapers;
+        document.getElementById('empTargetsWrapper').classList.toggle('opacity-50', Boolean(emp && emp.noTarget));
         const modal = document.getElementById('employeeModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -1559,19 +1578,28 @@
         let added = 0;
         let updated = 0;
         OFFICIAL_ROSTER.forEach((member, idx) => {
-          const existing = state.employees.find((e) => e.name.trim() === member.name.trim());
+          const norm = (s) => s.trim().replace(/^أ\.\s*/, '').replace('عبد الاه', 'عبد اللاه');
+          const existing = state.employees.find((e) => norm(e.name) === norm(member.name));
           if (existing) {
-            if (!existing.department) {
-              existing.department = member.department;
-              updated++;
+            let changed = false;
+            if (!existing.department) { existing.department = member.department; changed = true; }
+            if (member.noTarget) {
+              existing.noTarget = true;
+              existing.targetFiles = 0;
+              existing.targetPapers = 0;
+              existing.roleNote = member.roleNote || '';
+              changed = true;
             }
+            if (changed) updated++;
           } else {
             state.employees.push({
               id: `emp_${Date.now()}_${idx}`,
               name: member.name,
               department: member.department,
-              targetFiles: state.defaultTargetFiles,
-              targetPapers: state.defaultTargetPapers
+              noTarget: Boolean(member.noTarget),
+              roleNote: member.roleNote || '',
+              targetFiles: member.noTarget ? 0 : state.defaultTargetFiles,
+              targetPapers: member.noTarget ? 0 : state.defaultTargetPapers
             });
             added++;
           }
@@ -1738,7 +1766,7 @@
         const tp = Math.max(0, parseInt(document.getElementById('defaultTargetPapers').value, 10) || 0);
         state.defaultTargetFiles = tf;
         state.defaultTargetPapers = tp;
-        state.employees.forEach((emp) => { emp.targetFiles = tf; emp.targetPapers = tp; });
+        state.employees.forEach((emp) => { if (!emp.noTarget) { emp.targetFiles = tf; emp.targetPapers = tp; } });
         scheduleSave();
         render();
         showToast('تم تطبيق التارجت العام على جميع الموظفين');
@@ -1789,21 +1817,26 @@
         openEmployeeModal(null);
       });
       document.getElementById('btnCloseEmployeeModal').addEventListener('click', closeEmployeeModal);
+      document.getElementById('empNoTargetInput').addEventListener('change', (e) => {
+        document.getElementById('empTargetsWrapper').classList.toggle('opacity-50', e.target.checked);
+      });
       document.getElementById('btnCancelEmployeeModal').addEventListener('click', closeEmployeeModal);
       document.getElementById('employeeForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const id = document.getElementById('empIdInput').value;
         const name = document.getElementById('empNameInput').value.trim();
         const department = document.getElementById('empDeptInput').value.trim();
-        const targetFiles = Math.max(0, parseInt(document.getElementById('empTargetFilesInput').value, 10) || 0);
-        const targetPapers = Math.max(0, parseInt(document.getElementById('empTargetPapersInput').value, 10) || 0);
+        const noTarget = document.getElementById('empNoTargetInput').checked;
+        const roleNote = document.getElementById('empRoleNoteInput').value.trim();
+        const targetFiles = noTarget ? 0 : Math.max(0, parseInt(document.getElementById('empTargetFilesInput').value, 10) || 0);
+        const targetPapers = noTarget ? 0 : Math.max(0, parseInt(document.getElementById('empTargetPapersInput').value, 10) || 0);
         if (!name) return;
         if (id) {
           const emp = state.employees.find((x) => x.id === id);
-          if (emp) { emp.name = name; emp.department = department; emp.targetFiles = targetFiles; emp.targetPapers = targetPapers; }
+          if (emp) { emp.name = name; emp.department = department; emp.noTarget = noTarget; emp.roleNote = roleNote; emp.targetFiles = targetFiles; emp.targetPapers = targetPapers; }
           showToast('تم تحديث بيانات الموظف');
         } else {
-          state.employees.push({ id: `emp_${Date.now()}`, name, department, targetFiles, targetPapers });
+          state.employees.push({ id: `emp_${Date.now()}`, name, department, noTarget, roleNote, targetFiles, targetPapers });
           showToast('تمت إضافة الموظف بنجاح');
         }
         scheduleSave();
@@ -1925,8 +1958,9 @@
           const isExcused = att.status === 'absent' || att.status === 'leave';
           totalF += rec.files;
           totalP += rec.papers;
-          if (!isExcused) { targetF += Number(emp.targetFiles || 0); targetP += Number(emp.targetPapers || 0); }
-          return [i + 1, emp.name, emp.department || '—', `${emp.targetFiles} / ${emp.targetPapers}`, rec.files, rec.papers, st.label];
+          if (!isExcused && !emp.noTarget) { targetF += Number(emp.targetFiles || 0); targetP += Number(emp.targetPapers || 0); }
+          const targetOrRole = emp.noTarget ? (emp.roleNote || 'مساندة إدارية (بدون تارجت)') : `${emp.targetFiles} / ${emp.targetPapers}`;
+          return [i + 1, emp.name, emp.department || '—', targetOrRole, rec.files, rec.papers, st.label];
         });
         const pct = targetF > 0 ? Math.round((totalF / targetF) * 100) : 0;
         return {
