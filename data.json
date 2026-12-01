@@ -142,5 +142,14 @@
       }
     }
   },
-  "attendance": {}
+  "attendance": {
+    "2026-12-01": {
+      "emp_1796143775106_1": {
+        "status": "present",
+        "checkIn": "",
+        "checkOut": "14:00",
+        "note": ""
+      }
+    }
+  }
 }
