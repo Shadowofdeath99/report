@@ -1004,10 +1004,49 @@
         }
         state.attendance[currentDate][empId][field] = value;
         scheduleSave();
-        if (field === 'status' || field === 'checkIn' || field === 'checkOut') {
+        if (field === 'status') {
           renderAttendance();
           updateTotalsAndRowStatus(null);
+        } else if (field === 'checkIn' || field === 'checkOut') {
+          const att = getDayAttendance(empId);
+          const durEl = document.getElementById(`att_dur_${empId}`);
+          if (durEl) durEl.textContent = calcDurationStr(att.checkIn, att.checkOut);
         }
+      }
+
+      function format12hForDisplay(val24) {
+        if (!val24 || !val24.includes(':')) return val24 || '';
+        let [h, m] = val24.split(':').map(Number);
+        if (isNaN(h) || isNaN(m)) return val24;
+        const h12 = h === 0 ? 12 : (h > 12 ? h - 12 : h);
+        return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function normalizeTimeInput(raw, period) {
+        const clean = String(raw || '').trim().replace(/[^0-9:]/g, '');
+        if (!clean) return '';
+        let h = 0, m = 0;
+        if (clean.includes(':')) {
+          const parts = clean.split(':');
+          h = parseInt(parts[0], 10);
+          m = parseInt(parts[1] || '0', 10);
+        } else if (clean.length <= 2) {
+          h = parseInt(clean, 10);
+          m = 0;
+        } else if (clean.length === 3) {
+          h = parseInt(clean.slice(0, 1), 10);
+          m = parseInt(clean.slice(1), 10);
+        } else {
+          h = parseInt(clean.slice(0, 2), 10);
+          m = parseInt(clean.slice(2, 4), 10);
+        }
+        if (isNaN(h) || isNaN(m) || m < 0 || m > 59 || h < 0 || h > 23) return '';
+        if (period === 'AM') {
+          if (h === 12) h = 0;
+        } else if (period === 'PM') {
+          if (h >= 1 && h <= 11) h += 12;
+        }
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
       }
 
       function calcDurationStr(checkIn, checkOut) {
@@ -1229,17 +1268,19 @@
             </td>
             <td class="py-2.5 px-2 text-center">
               <div class="flex items-center justify-center gap-1">
-                <input type="time" ${locked || isOut ? 'disabled' : ''} data-att-id="${emp.id}" data-att-field="checkIn" value="${att.checkIn || ''}" class="px-2 py-1 rounded-lg border border-slate-200 text-xs font-bold tabular-nums focus:border-emerald-500 focus:outline-none ${locked || isOut ? 'bg-slate-100 text-slate-400' : ''}" dir="ltr" />
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="08:30" ${locked || isOut ? 'disabled' : ''} data-att-id="${emp.id}" data-att-field="checkIn" value="${format12hForDisplay(att.checkIn)}" class="w-16 px-2 py-1 text-center rounded-lg border border-slate-200 text-xs font-bold tabular-nums focus:border-emerald-500 focus:outline-none ${locked || isOut ? 'bg-slate-100 text-slate-400' : ''}" dir="ltr" />
+                <span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-1 rounded-md">ص</span>
                 <button type="button" ${locked || isOut ? 'disabled' : ''} data-att-now="${emp.id}" data-att-field="checkIn" title="تسجيل الآن" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold ${locked || isOut ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">الآن</button>
               </div>
             </td>
             <td class="py-2.5 px-2 text-center">
               <div class="flex items-center justify-center gap-1">
-                <input type="time" ${locked || isOut ? 'disabled' : ''} data-att-id="${emp.id}" data-att-field="checkOut" value="${att.checkOut || ''}" class="px-2 py-1 rounded-lg border border-slate-200 text-xs font-bold tabular-nums focus:border-sky-500 focus:outline-none ${locked || isOut ? 'bg-slate-100 text-slate-400' : ''}" dir="ltr" />
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="02:30" ${locked || isOut ? 'disabled' : ''} data-att-id="${emp.id}" data-att-field="checkOut" value="${format12hForDisplay(att.checkOut)}" class="w-16 px-2 py-1 text-center rounded-lg border border-slate-200 text-xs font-bold tabular-nums focus:border-sky-500 focus:outline-none ${locked || isOut ? 'bg-slate-100 text-slate-400' : ''}" dir="ltr" />
+                <span class="text-[11px] font-extrabold text-sky-700 bg-sky-50 px-1.5 py-1 rounded-md">م</span>
                 <button type="button" ${locked || isOut ? 'disabled' : ''} data-att-now="${emp.id}" data-att-field="checkOut" title="تسجيل الآن" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold ${locked || isOut ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">الآن</button>
               </div>
             </td>
-            <td class="py-2.5 px-2 text-center text-xs font-bold text-slate-600 tabular-nums">${isOut ? '—' : dur}</td>
+            <td id="att_dur_${emp.id}" class="py-2.5 px-2 text-center text-xs font-bold text-slate-600 tabular-nums">${isOut ? '—' : dur}</td>
             <td class="py-2.5 px-3">
               <input type="text" ${locked ? 'disabled' : ''} data-att-id="${emp.id}" data-att-field="note" value="${escapeHtml(att.note || '')}" placeholder="ملاحظة..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs focus:border-slate-400 focus:outline-none ${locked ? 'bg-slate-100' : ''}" />
             </td>
@@ -1676,8 +1717,14 @@
       // Attendance Table Events
       document.getElementById('attendanceTableBody').addEventListener('change', (e) => {
         const el = e.target;
-        if (el.dataset.attId && el.dataset.attField) {
-          setDayAttendance(el.dataset.attId, el.dataset.attField, el.value);
+        if (!el.dataset.attId || !el.dataset.attField) return;
+        const field = el.dataset.attField;
+        if (field === 'checkIn' || field === 'checkOut') {
+          const norm = normalizeTimeInput(el.value, field === 'checkIn' ? 'AM' : 'PM');
+          el.value = format12hForDisplay(norm);
+          setDayAttendance(el.dataset.attId, field, norm);
+        } else {
+          setDayAttendance(el.dataset.attId, field, el.value);
         }
       });
 
@@ -1693,7 +1740,10 @@
         if (!btn) return;
         const d = new Date();
         const nowStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-        setDayAttendance(btn.dataset.attNow, btn.dataset.attField, nowStr);
+        const field = btn.dataset.attField;
+        setDayAttendance(btn.dataset.attNow, field, nowStr);
+        const input = document.querySelector(`input[data-att-id="${btn.dataset.attNow}"][data-att-field="${field}"]`);
+        if (input) input.value = format12hForDisplay(nowStr);
       });
 
       document.getElementById('btnMarkAllPresent').addEventListener('click', () => {
