@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>متابعة الشغل اليومي للجنة</title>
+  <title>نظام متابعة اللجنة — الشغل اليومي والحضور والبروفايل</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -76,11 +76,42 @@
     </div>
   </header>
 
+  <!-- Main Navigation Tabs -->
+  <nav class="bg-white border-b border-slate-200 sticky top-[64px] z-20 shadow-xs">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 overflow-x-auto">
+      <div class="flex items-center gap-1 sm:gap-2 py-2">
+        <button type="button" data-tab="daily" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap bg-slate-900 text-white">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span>الشغل اليومي</span>
+        </button>
+        <button type="button" data-tab="attendance" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+          <span>الحضور والانصراف</span>
+        </button>
+        <button type="button" data-tab="performance" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>الإنجاز العام والبروفايل</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 py-2 shrink-0">
+        <button id="btnSyncNow" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>مزامنة الآن</span>
+        </button>
+        <button id="btnLoadRoster" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i>
+          <span>تحميل قائمة اللجنة (14)</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
   <!-- Main Content -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
 
-    <!-- Date & Quick Actions Bar -->
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+    <!-- Date & Quick Actions Bar (for Daily & Attendance tabs) -->
+    <section id="dateControlBar" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2 flex-wrap">
         <button id="btnPrevDay" type="button" aria-label="اليوم السابق" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
           <i data-lucide="chevron-right" class="w-4 h-4"></i>
@@ -100,7 +131,7 @@
       <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
         <div class="relative flex-1 sm:w-52">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="searchInput" type="text" placeholder="ابحث باسم الموظف..." class="w-full pr-9 pl-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:outline-none text-sm" />
+          <input id="searchInput" type="text" placeholder="ابحث باسم الموظف أو الإدارة..." class="w-full pr-9 pl-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:outline-none text-sm" />
         </div>
         <button id="btnAddEmployee" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer shrink-0">
           <i data-lucide="user-plus" class="w-4 h-4 text-emerald-400"></i>
@@ -120,129 +151,331 @@
       </button>
     </div>
 
-    <!-- Summary KPI Cards -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
-          <span>إجمالي الملفات اليوم</span>
-          <i data-lucide="folder-check" class="w-4 h-4 text-emerald-600"></i>
-        </div>
-        <div class="mt-2 flex items-baseline gap-2">
-          <span id="kpiTotalFiles" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
-          <span class="text-xs text-slate-500 tabular-nums">من <strong id="kpiTargetFiles" class="text-slate-700">0</strong></span>
-        </div>
-        <div class="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-          <div id="kpiFilesBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
-          <span>إجمالي الورق اليوم</span>
-          <i data-lucide="files" class="w-4 h-4 text-sky-600"></i>
-        </div>
-        <div class="mt-2 flex items-baseline gap-2">
-          <span id="kpiTotalPapers" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
-          <span class="text-xs text-slate-500 tabular-nums">من <strong id="kpiTargetPapers" class="text-slate-700">0</strong></span>
-        </div>
-        <div class="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-          <div id="kpiPapersBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
-          <span>عدد الموظفين</span>
-          <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
-        </div>
-        <div class="mt-2 flex items-baseline gap-2">
-          <span id="kpiEmployeesCount" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">20</span>
-          <span class="text-xs text-slate-500">في اللجنة</span>
-        </div>
-        <p id="kpiActiveCount" class="mt-2 text-xs text-slate-500">سجلوا شغل اليوم: 0</p>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
-          <span>تعديل التارجت العام</span>
-          <i data-lucide="target" class="w-4 h-4 text-amber-600"></i>
-        </div>
-        <div class="mt-2 flex items-center gap-2">
-          <div class="flex-1">
-            <label for="defaultTargetFiles" class="block text-[11px] text-slate-400">ملفات</label>
-            <input id="defaultTargetFiles" type="number" min="0" inputmode="numeric" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-sm font-bold text-slate-800 text-center tabular-nums focus:border-amber-500 focus:outline-none" />
+    <!-- ==================== TAB 1: DAILY WORK ==================== -->
+    <div id="tabPanelDaily" class="space-y-4">
+      <!-- Summary KPI Cards -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
+            <span>إجمالي الملفات اليوم</span>
+            <i data-lucide="folder-check" class="w-4 h-4 text-emerald-600"></i>
           </div>
-          <div class="flex-1">
-            <label for="defaultTargetPapers" class="block text-[11px] text-slate-400">ورق</label>
-            <input id="defaultTargetPapers" type="number" min="0" inputmode="numeric" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-sm font-bold text-slate-800 text-center tabular-nums focus:border-amber-500 focus:outline-none" />
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiTotalFiles" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+            <span class="text-xs text-slate-500 tabular-nums">من <strong id="kpiTargetFiles" class="text-slate-700">0</strong></span>
           </div>
-          <button id="btnApplyDefaultTarget" type="button" title="تطبيق على كل الموظفين" class="mt-4 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold transition cursor-pointer shrink-0">
-            تطبيق
-          </button>
+          <div class="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div id="kpiFilesBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
         </div>
-      </div>
-    </section>
 
-    <!-- Employees Daily Work Table -->
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-        <div class="flex items-center gap-2">
-          <h2 class="text-sm sm:text-base font-bold text-slate-800">جدول إنجاز الموظفين</h2>
-          <span id="dateLabelBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700"></span>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
+            <span>إجمالي الورق اليوم</span>
+            <i data-lucide="files" class="w-4 h-4 text-sky-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiTotalPapers" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+            <span class="text-xs text-slate-500 tabular-nums">من <strong id="kpiTargetPapers" class="text-slate-700">0</strong></span>
+          </div>
+          <div class="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div id="kpiPapersBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="btnSyncNow" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition cursor-pointer">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>مزامنة الآن</span>
-          </button>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
+            <span>الحضور واللجنة</span>
+            <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiEmployeesCount" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+            <span class="text-xs text-slate-500">في اللجنة</span>
+          </div>
+          <p id="kpiActiveCount" class="mt-2 text-xs text-slate-500">سجلوا شغل اليوم: 0</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
+            <span>تعديل التارجت العام</span>
+            <i data-lucide="target" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <div class="mt-2 flex items-center gap-2">
+            <div class="flex-1">
+              <label for="defaultTargetFiles" class="block text-[11px] text-slate-400">ملفات</label>
+              <input id="defaultTargetFiles" type="number" min="0" inputmode="numeric" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-sm font-bold text-slate-800 text-center tabular-nums focus:border-amber-500 focus:outline-none" />
+            </div>
+            <div class="flex-1">
+              <label for="defaultTargetPapers" class="block text-[11px] text-slate-400">ورق</label>
+              <input id="defaultTargetPapers" type="number" min="0" inputmode="numeric" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-sm font-bold text-slate-800 text-center tabular-nums focus:border-amber-500 focus:outline-none" />
+            </div>
+            <button id="btnApplyDefaultTarget" type="button" title="تطبيق على كل الموظفين" class="mt-4 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold transition cursor-pointer shrink-0">
+              تطبيق
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Employees Daily Work Table -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm sm:text-base font-bold text-slate-800">جدول إنجاز الموظفين</h2>
+            <span id="dateLabelBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700"></span>
+          </div>
           <button id="btnClearDay" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
             <span>تصفير اليوم</span>
           </button>
         </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                <th class="py-3 px-3 text-center w-10">#</th>
+                <th class="py-3 px-3 min-w-[165px]">اسم الموظف والإدارة</th>
+                <th class="py-3 px-2 text-center min-w-[110px]">التارجت (ملفات / ورق)</th>
+                <th class="py-3 px-2 text-center min-w-[135px]">عدد الملفات</th>
+                <th class="py-3 px-2 text-center min-w-[135px]">عدد الورق</th>
+                <th class="py-3 px-3 text-center min-w-[100px]">الحالة</th>
+                <th class="py-3 px-2 text-center w-20">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="employeesTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tfoot>
+              <tr class="bg-slate-900 text-white font-extrabold text-sm sm:text-base">
+                <td class="py-3.5 px-3 text-center" colspan="2">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="sigma" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                    <span>الإجمالي الكلي للجنة</span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-2 text-center text-xs text-slate-300 tabular-nums">
+                  <span id="footTargetFiles">0</span> ملف / <span id="footTargetPapers">0</span> ورق
+                </td>
+                <td class="py-3.5 px-2 text-center tabular-nums">
+                  <span id="footTotalFiles" class="inline-block px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">0</span>
+                </td>
+                <td class="py-3.5 px-2 text-center tabular-nums">
+                  <span id="footTotalPapers" class="inline-block px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30">0</span>
+                </td>
+                <td class="py-3.5 px-3 text-center text-xs tabular-nums" colspan="2">
+                  <span id="footOverallPct" class="px-2.5 py-1 rounded-full bg-white/10 text-white">0%</span>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 2: ATTENDANCE SHEET ==================== -->
+    <div id="tabPanelAttendance" class="hidden space-y-4">
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-semibold">حاضرون</div>
+          <div id="attPresentCount" class="mt-1 text-2xl font-extrabold text-emerald-600 tabular-nums">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-semibold">غائبون</div>
+          <div id="attAbsentCount" class="mt-1 text-2xl font-extrabold text-rose-600 tabular-nums">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-semibold">إجازة / مأمورية</div>
+          <div id="attLeaveCount" class="mt-1 text-2xl font-extrabold text-amber-600 tabular-nums">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="text-xs text-slate-500 font-semibold">تجهيز سريع</div>
+          <button id="btnMarkAllPresent" type="button" class="mt-2 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition cursor-pointer">
+            تحضير الجميع (08:30)
+          </button>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm sm:text-base font-bold text-slate-800">شيت الحضور والانصراف المفصل</h2>
+            <span id="attDateLabelBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700"></span>
+          </div>
+          <span class="text-xs text-slate-500">تحديد «غائب» أو «إجازة» يخصم الموظف من تارجت اليوم تلقائياً</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                <th class="py-3 px-3 text-center w-10">#</th>
+                <th class="py-3 px-3 min-w-[160px]">اسم الموظف والإدارة</th>
+                <th class="py-3 px-2 text-center min-w-[125px]">الحالة</th>
+                <th class="py-3 px-2 text-center min-w-[140px]">موعد الوصول</th>
+                <th class="py-3 px-2 text-center min-w-[140px]">موعد المغادرة</th>
+                <th class="py-3 px-2 text-center min-w-[85px]">المدة</th>
+                <th class="py-3 px-3 min-w-[140px]">ملاحظات</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 3: PERFORMANCE & PROFILE ==================== -->
+    <div id="tabPanelPerformance" class="hidden space-y-4">
+      <!-- Date Range & View Switcher -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+              <span class="text-xs font-bold text-slate-500">من:</span>
+              <input id="perfFromDate" type="date" class="bg-transparent text-xs sm:text-sm font-bold text-slate-800 focus:outline-none cursor-pointer" />
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+              <span class="text-xs font-bold text-slate-500">إلى:</span>
+              <input id="perfToDate" type="date" class="bg-transparent text-xs sm:text-sm font-bold text-slate-800 focus:outline-none cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" data-range="week" class="range-preset-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">هذا الأسبوع</button>
+            <button type="button" data-range="month" class="range-preset-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">هذا الشهر</button>
+            <button type="button" data-range="30days" class="range-preset-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">آخر 30 يوم</button>
+            <button type="button" data-range="all" class="range-preset-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">كل المسجل</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2 flex-wrap">
+            <label for="profileEmployeeSelect" class="text-xs font-bold text-slate-600">عرض بروفايل موظف محدد:</label>
+            <select id="profileEmployeeSelect" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800 focus:border-emerald-500 focus:outline-none">
+              <option value="">— الإنجاز العام لكل اللجنة —</option>
+            </select>
+          </div>
+          <button id="btnBackToOverview" type="button" class="hidden px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
+            العودة للإنجاز العام
+          </button>
+        </div>
+      </section>
+
+      <!-- Overall Committee Performance View -->
+      <div id="perfOverviewSection" class="space-y-4">
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <div class="text-xs text-slate-500 font-semibold">إجمالي الملفات في الفترة</div>
+            <div id="perfTotalFiles" class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">0</div>
+            <div id="perfTargetFilesSub" class="mt-1 text-xs text-slate-400 tabular-nums">المستهدف: 0</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <div class="text-xs text-slate-500 font-semibold">إجمالي الورق في الفترة</div>
+            <div id="perfTotalPapers" class="mt-2 text-2xl sm:text-3xl font-extrabold text-sky-700 tabular-nums">0</div>
+            <div id="perfTargetPapersSub" class="mt-1 text-xs text-slate-400 tabular-nums">المستهدف: 0</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <div class="text-xs text-slate-500 font-semibold">نسبة إنجاز الفترة</div>
+            <div id="perfOverallPct" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0%</div>
+            <div id="perfDaysCountSub" class="mt-1 text-xs text-slate-400">عدد الأيام النشطة: 0</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <div class="text-xs text-slate-500 font-semibold">أعلى موظف إنجازاً</div>
+            <div id="perfTopEmpName" class="mt-2 text-base sm:text-lg font-extrabold text-indigo-700 truncate">—</div>
+            <div id="perfTopEmpStats" class="mt-1 text-xs text-slate-500 tabular-nums">0 ملف</div>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <h2 class="text-sm sm:text-base font-bold text-slate-800">ملخص إنجاز الموظفين وبروفايل كل عضو</h2>
+            <span class="text-xs text-slate-500">اضغط «بروفايل» لفتح التقرير الفردي والطباعة</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                  <th class="py-3 px-3 text-center w-10">#</th>
+                  <th class="py-3 px-3 min-w-[160px]">اسم الموظف والإدارة</th>
+                  <th class="py-3 px-2 text-center">أيام الحضور</th>
+                  <th class="py-3 px-2 text-center">أيام الغياب</th>
+                  <th class="py-3 px-2 text-center">إجمالي الملفات</th>
+                  <th class="py-3 px-2 text-center">إجمالي الورق</th>
+                  <th class="py-3 px-2 text-center">نسبة التارجت</th>
+                  <th class="py-3 px-3 text-center">البروفايل</th>
+                </tr>
+              </thead>
+              <tbody id="perfOverviewBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-right border-collapse">
-          <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
-              <th class="py-3 px-3 text-center w-10">#</th>
-              <th class="py-3 px-3 min-w-[150px]">اسم الموظف</th>
-              <th class="py-3 px-2 text-center min-w-[115px]">التارجت (ملفات / ورق)</th>
-              <th class="py-3 px-2 text-center min-w-[135px]">عدد الملفات</th>
-              <th class="py-3 px-2 text-center min-w-[135px]">عدد الورق</th>
-              <th class="py-3 px-3 text-center min-w-[95px]">الحالة</th>
-              <th class="py-3 px-2 text-center w-16">إجراء</th>
-            </tr>
-          </thead>
-          <tbody id="employeesTableBody" class="divide-y divide-slate-100 text-sm">
-            <!-- Rows rendered dynamically -->
-          </tbody>
-          <tfoot>
-            <tr class="bg-slate-900 text-white font-extrabold text-sm sm:text-base">
-              <td class="py-3.5 px-3 text-center" colspan="2">
-                <div class="flex items-center gap-2">
-                  <i data-lucide="sigma" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-                  <span>الإجمالي الكلي للجنة</span>
-                </div>
-              </td>
-              <td class="py-3.5 px-2 text-center text-xs text-slate-300 tabular-nums">
-                <span id="footTargetFiles">0</span> ملف / <span id="footTargetPapers">0</span> ورق
-              </td>
-              <td class="py-3.5 px-2 text-center tabular-nums">
-                <span id="footTotalFiles" class="inline-block px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">0</span>
-              </td>
-              <td class="py-3.5 px-2 text-center tabular-nums">
-                <span id="footTotalPapers" class="inline-block px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30">0</span>
-              </td>
-              <td class="py-3.5 px-3 text-center text-xs tabular-nums" colspan="2">
-                <span id="footOverallPct" class="px-2.5 py-1 rounded-full bg-white/10 text-white">0%</span>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
+      <!-- Individual Employee Profile View -->
+      <div id="perfProfileSection" class="hidden space-y-4">
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-slate-900 text-emerald-400 flex items-center justify-center font-extrabold text-lg shrink-0">
+                <i data-lucide="user" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 id="profName" class="text-lg sm:text-xl font-extrabold text-slate-900">—</h2>
+                <p id="profDept" class="text-xs sm:text-sm font-semibold text-slate-500 mt-0.5">—</p>
+              </div>
+            </div>
+            <div class="text-xs bg-slate-100 rounded-xl px-3 py-2 text-slate-700 font-bold tabular-nums">
+              التارجت اليومي: <span id="profDailyTarget">0 ملف / 0 ورق</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+            <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+              <div class="text-xs font-semibold text-emerald-800">ملفات الفترة</div>
+              <div id="profFiles" class="mt-1 text-2xl font-extrabold text-emerald-900 tabular-nums">0</div>
+              <div id="profTargetFiles" class="text-[11px] text-emerald-700 tabular-nums">المستهدف: 0</div>
+            </div>
+            <div class="rounded-xl bg-sky-50 border border-sky-200 p-3">
+              <div class="text-xs font-semibold text-sky-800">ورق الفترة</div>
+              <div id="profPapers" class="mt-1 text-2xl font-extrabold text-sky-900 tabular-nums">0</div>
+              <div id="profTargetPapers" class="text-[11px] text-sky-700 tabular-nums">المستهدف: 0</div>
+            </div>
+            <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3">
+              <div class="text-xs font-semibold text-indigo-800">نسبة الإنجاز</div>
+              <div id="profPct" class="mt-1 text-2xl font-extrabold text-indigo-900 tabular-nums">0%</div>
+              <div id="profPeriodLabel" class="text-[11px] text-indigo-700">خلال الفترة</div>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+              <div class="text-xs font-semibold text-amber-800">الحضور / الغياب</div>
+              <div class="mt-1 text-xl font-extrabold text-amber-900 tabular-nums">
+                <span id="profPresentDays">0</span> حضور / <span id="profAbsentDays">0</span> غياب
+              </div>
+              <div id="profAvgTimes" class="text-[11px] text-amber-800 tabular-nums">متوسط: —</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">السجل اليومي المفصل للموظف خلال الفترة</h3>
+            <span class="text-xs text-slate-500">استخدم أزرار PDF / Word / نسخ التقرير بالأعلى لطباعة التقرير الخاص بالموظف</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                  <th class="py-3 px-3">التاريخ</th>
+                  <th class="py-3 px-2 text-center">الحضور</th>
+                  <th class="py-3 px-2 text-center">الوصول</th>
+                  <th class="py-3 px-2 text-center">المغادرة</th>
+                  <th class="py-3 px-2 text-center">الملفات</th>
+                  <th class="py-3 px-2 text-center">الورق</th>
+                  <th class="py-3 px-3 text-center">الإنجاز</th>
+                </tr>
+              </thead>
+              <tbody id="profDailyBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   </main>
 
   <!-- Add / Edit Employee Modal -->
@@ -258,7 +491,19 @@
         <input type="hidden" id="empIdInput" />
         <div>
           <label for="empNameInput" class="block text-xs font-bold text-slate-700 mb-1">اسم الموظف</label>
-          <input id="empNameInput" type="text" required placeholder="مثال: أ. أحمد محمود" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm" />
+          <input id="empNameInput" type="text" required placeholder="مثال: مينا سمير" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label for="empDeptInput" class="block text-xs font-bold text-slate-700 mb-1">الإدارة / الجهة</label>
+          <input id="empDeptInput" type="text" list="departmentsList" placeholder="مثال: الإدارة المركزية للسياحة والمصايف" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm" />
+          <datalist id="departmentsList">
+            <option value="الإدارة المركزية للسياحة والمصايف"></option>
+            <option value="إدارة الشئون الإدارية"></option>
+            <option value="الإدارة القانونية"></option>
+            <option value="إدارة أملاك الدولة"></option>
+            <option value="الإدارة المالية"></option>
+            <option value="إدارة القيودات"></option>
+          </datalist>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -291,24 +536,15 @@
         </button>
       </div>
 
-      <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-900 space-y-1.5 leading-relaxed">
-        <p class="font-bold">إزاي تشغّل الحفظ التلقائي من الموبايل من غير تيرمينال؟</p>
-        <ol class="list-decimal list-inside space-y-1">
-          <li>ارفع ملف <code class="bg-white px-1.5 py-0.5 rounded font-mono">index.html</code> في مستودع (Repository) على GitHub وفعّل GitHub Pages من Settings.</li>
-          <li>من إعدادات حسابك في GitHub (Developer settings &larr; Personal access tokens &larr; Fine-grained tokens) اعمل Token بصلاحية <strong>Contents: Read and write</strong> على المستودع ده.</li>
-          <li>اكتب البيانات تحت واضغط <strong>حفظ وتجربة الاتصال</strong>، وأي تعديل بعد كده هيتحفظ تلقائياً في ملف <code class="bg-white px-1.5 py-0.5 rounded font-mono">data.json</code>.</li>
-        </ol>
-      </div>
-
       <form id="githubForm" class="space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="ghOwner" class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم (Username)</label>
-            <input id="ghOwner" type="text" placeholder="مثال: mina-samir" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-mono" dir="ltr" />
+            <input id="ghOwner" type="text" placeholder="Shadowofdeath99" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-mono" dir="ltr" />
           </div>
           <div>
             <label for="ghRepo" class="block text-xs font-bold text-slate-700 mb-1">اسم المستودع (Repository)</label>
-            <input id="ghRepo" type="text" placeholder="مثال: committee-tracker" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-mono" dir="ltr" />
+            <input id="ghRepo" type="text" placeholder="report" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-mono" dir="ltr" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -414,7 +650,7 @@
     </div>
   </div>
 
-  <!-- Confirmation Modal (replaces browser confirm()) -->
+  <!-- Confirmation Modal -->
   <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
       <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900">تأكيد الإجراء</h3>
@@ -445,51 +681,82 @@
         encryptedToken: '/O5YTHYlpt+IBkyeWGfv2g==:0AHHmiKV7VmU6ZGu:OOHfEw0dJWt37JlfJ89gjazDNfNzddyvJXu2hEN2Ti2TUXyXrKb8w8XTfN4fPSw5iodsT5X8Xo7aLKKMavREipHPADMpr1Nvdef8bydR8AqlMMDY9JXmDSRSusfZybHVzuAAB48B/8KfAgUuaA=='
       };
 
-      const INITIAL_NAMES = [];
+      const OFFICIAL_ROSTER = [
+        { name: 'ميلاد اسحاق', department: 'الإدارة المركزية للسياحة والمصايف' },
+        { name: 'مينا سمير', department: 'الإدارة المركزية للسياحة والمصايف' },
+        { name: 'كامل محمد', department: 'الإدارة المركزية للسياحة والمصايف' },
+        { name: 'جابر عبد القادر', department: 'الإدارة المركزية للسياحة والمصايف' },
+        { name: 'عزة حافظ', department: 'الإدارة المركزية للسياحة والمصايف' },
+        { name: 'مختار', department: 'إدارة الشئون الإدارية' },
+        { name: 'على عاشور', department: 'إدارة الشئون الإدارية' },
+        { name: 'شيماء جمال', department: 'إدارة الشئون الإدارية' },
+        { name: 'السيد عبد اللاه', department: 'إدارة الشئون الإدارية' },
+        { name: 'هاني جابر', department: 'الإدارة القانونية' },
+        { name: 'دينا حسن', department: 'إدارة أملاك الدولة' },
+        { name: 'حسين صابر', department: 'إدارة أملاك الدولة' },
+        { name: 'سعيد محمد', department: 'الإدارة المالية' },
+        { name: 'هند', department: 'إدارة القيودات' }
+      ];
+
+      const ATTENDANCE_STATUS_MAP = {
+        present: { label: 'حاضر', cls: 'bg-emerald-100 text-emerald-700' },
+        absent: { label: 'غائب', cls: 'bg-rose-100 text-rose-700' },
+        leave: { label: 'إجازة', cls: 'bg-amber-100 text-amber-700' },
+        mission: { label: 'مأمورية', cls: 'bg-sky-100 text-sky-700' }
+      };
 
       function getTodayStr() {
         const d = new Date();
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getMonthStartStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
       }
 
       function createDefaultState() {
         return {
           defaultTargetFiles: 10,
           defaultTargetPapers: 100,
-          employees: INITIAL_NAMES.map((name, idx) => ({
-            id: `emp_${idx + 1}`,
-            name,
-            targetFiles: 10,
-            targetPapers: 100
-          })),
-          records: {} // { "YYYY-MM-DD": { emp_1: { files: 0, papers: 0 } } }
+          employees: [],
+          records: {},
+          attendance: {}
         };
       }
 
       let state = createDefaultState();
       let currentDate = getTodayStr();
+      let activeTab = 'daily'; // 'daily' | 'attendance' | 'performance'
       let searchQuery = '';
       let isPreviousDaysUnlocked = false;
+      let perfFromDate = getMonthStartStr();
+      let perfToDate = getTodayStr();
+      let selectedProfileId = '';
 
-      function isCurrentDayLocked() {
-        return currentDate < getTodayStr() && !isPreviousDaysUnlocked;
-      }
       let ghConfig = { owner: '', repo: '', branch: 'main', path: 'data.json', token: '', autoSync: true, lastSha: '' };
       let syncTimeout = null;
       let confirmCallback = null;
       let toastTimer = null;
+      let lastGhError = '';
 
-      // Safe localStorage helpers
+      function isCurrentDayLocked() {
+        return currentDate < getTodayStr() && !isPreviousDaysUnlocked;
+      }
+
       function loadLocal() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.employees)) {
-              state = parsed;
+              state = {
+                defaultTargetFiles: parsed.defaultTargetFiles ?? 10,
+                defaultTargetPapers: parsed.defaultTargetPapers ?? 100,
+                employees: parsed.employees,
+                records: parsed.records || {},
+                attendance: parsed.attendance || {}
+              };
             }
           }
           const ghRaw = localStorage.getItem(GH_CONFIG_KEY);
@@ -527,7 +794,7 @@
         toastTimer = setTimeout(() => {
           toast.classList.add('hidden');
           toast.classList.remove('flex');
-        }, 3000);
+        }, 3200);
       }
 
       function setSyncStatus(status, label) {
@@ -535,24 +802,15 @@
         const txt = document.getElementById('syncStatusText');
         const btnSyncNow = document.getElementById('btnSyncNow');
         dot.className = 'w-2 h-2 rounded-full inline-block';
-        if (status === 'synced') {
-          dot.classList.add('bg-emerald-400');
-        } else if (status === 'syncing') {
-          dot.classList.add('bg-sky-400', 'animate-pulse');
-        } else if (status === 'error') {
-          dot.classList.add('bg-rose-400');
-        } else {
-          dot.classList.add('bg-amber-400');
-        }
+        if (status === 'synced') dot.classList.add('bg-emerald-400');
+        else if (status === 'syncing') dot.classList.add('bg-sky-400', 'animate-pulse');
+        else if (status === 'error') dot.classList.add('bg-rose-400');
+        else dot.classList.add('bg-amber-400');
         txt.textContent = label;
-        if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
-          btnSyncNow.classList.remove('hidden');
-        } else {
-          btnSyncNow.classList.add('hidden');
-        }
+        if (ghConfig.owner && ghConfig.repo && ghConfig.token) btnSyncNow.classList.remove('hidden');
+        else btnSyncNow.classList.add('hidden');
       }
 
-      // UTF-8 safe Base64 encode/decode for GitHub API
       function toBase64Utf8(str) {
         const bytes = new TextEncoder().encode(str);
         let bin = '';
@@ -566,8 +824,6 @@
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         return new TextDecoder().decode(bytes);
       }
-
-      let lastGhError = '';
 
       async function fetchGithubSha(apiUrl, branch, token) {
         const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, {
@@ -598,7 +854,6 @@
         const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${cleanPath}`;
         try {
           let sha = await fetchGithubSha(apiUrl, branch, ghConfig.token);
-
           const makePut = async (useSha) => {
             const payload = {
               message: `تحديث سجل اللجنة - ${currentDate}`,
@@ -616,13 +871,11 @@
               body: JSON.stringify(payload)
             });
           };
-
           let putRes = await makePut(sha);
           if (putRes.status === 409) {
             sha = await fetchGithubSha(apiUrl, branch, ghConfig.token);
             putRes = await makePut(sha);
           }
-
           if (!putRes.ok) {
             const errBody = await putRes.json().catch(() => ({}));
             throw new Error(`${putRes.status}: ${errBody.message || 'فشل الحفظ'}`);
@@ -672,7 +925,13 @@
           saveGhConfig();
           const parsed = JSON.parse(fromBase64Utf8(data.content));
           if (parsed && Array.isArray(parsed.employees)) {
-            state = parsed;
+            state = {
+              defaultTargetFiles: parsed.defaultTargetFiles ?? 10,
+              defaultTargetPapers: parsed.defaultTargetPapers ?? 100,
+              employees: parsed.employees,
+              records: parsed.records || {},
+              attendance: parsed.attendance || {}
+            };
             saveLocal();
             render();
           }
@@ -701,9 +960,16 @@
         }
       }
 
-      function getDayRecord(empId) {
-        if (!state.records[currentDate]) return { files: 0, papers: 0 };
-        return state.records[currentDate][empId] || { files: 0, papers: 0 };
+      function getDayRecord(empId, dateStr = currentDate) {
+        if (!state.records[dateStr]) return { files: 0, papers: 0 };
+        return state.records[dateStr][empId] || { files: 0, papers: 0 };
+      }
+
+      function getDayAttendance(empId, dateStr = currentDate) {
+        if (!state.attendance[dateStr] || !state.attendance[dateStr][empId]) {
+          return { status: 'present', checkIn: '', checkOut: '', note: '' };
+        }
+        return state.attendance[dateStr][empId];
       }
 
       function setDayRecord(empId, field, value) {
@@ -719,7 +985,38 @@
         updateTotalsAndRowStatus(empId);
       }
 
-      function getStatusInfo(rec, emp) {
+      function setDayAttendance(empId, field, value) {
+        if (isCurrentDayLocked()) {
+          showToast('هذا اليوم مقفول — افتح القفل من الإعدادات أولاً', true);
+          return;
+        }
+        if (!state.attendance[currentDate]) state.attendance[currentDate] = {};
+        if (!state.attendance[currentDate][empId]) {
+          state.attendance[currentDate][empId] = { status: 'present', checkIn: '', checkOut: '', note: '' };
+        }
+        state.attendance[currentDate][empId][field] = value;
+        scheduleSave();
+        if (field === 'status' || field === 'checkIn' || field === 'checkOut') {
+          renderAttendance();
+          updateTotalsAndRowStatus(null);
+        }
+      }
+
+      function calcDurationStr(checkIn, checkOut) {
+        if (!checkIn || !checkOut) return '—';
+        const [h1, m1] = checkIn.split(':').map(Number);
+        const [h2, m2] = checkOut.split(':').map(Number);
+        const mins = (h2 * 60 + m2) - (h1 * 60 + m1);
+        if (isNaN(mins) || mins <= 0) return '—';
+        const hh = Math.floor(mins / 60);
+        const mm = mins % 60;
+        return `${hh}س ${String(mm).padStart(2, '0')}د`;
+      }
+
+      function getStatusInfo(rec, emp, att) {
+        if (att && (att.status === 'absent' || att.status === 'leave')) {
+          return ATTENDANCE_STATUS_MAP[att.status];
+        }
         const tf = emp.targetFiles || 0;
         const tp = emp.targetPapers || 0;
         if (rec.files === 0 && rec.papers === 0) {
@@ -727,9 +1024,7 @@
         }
         const filesOk = tf === 0 || rec.files >= tf;
         const papersOk = tp === 0 || rec.papers >= tp;
-        if (filesOk && papersOk) {
-          return { label: 'حقق التارجت', cls: 'bg-emerald-100 text-emerald-700' };
-        }
+        if (filesOk && papersOk) return { label: 'حقق التارجت', cls: 'bg-emerald-100 text-emerald-700' };
         if ((tf > 0 && rec.files >= tf * 0.6) || (tp > 0 && rec.papers >= tp * 0.6)) {
           return { label: 'قريب من التارجت', cls: 'bg-amber-100 text-amber-700' };
         }
@@ -742,19 +1037,25 @@
         let targetFiles = 0;
         let targetPapers = 0;
         let activeCount = 0;
+        let presentCount = 0;
 
         state.employees.forEach((emp) => {
           const rec = getDayRecord(emp.id);
+          const att = getDayAttendance(emp.id);
+          const isExcused = att.status === 'absent' || att.status === 'leave';
           totalFiles += rec.files;
           totalPapers += rec.papers;
-          targetFiles += Number(emp.targetFiles || 0);
-          targetPapers += Number(emp.targetPapers || 0);
+          if (!isExcused) {
+            targetFiles += Number(emp.targetFiles || 0);
+            targetPapers += Number(emp.targetPapers || 0);
+            presentCount++;
+          }
           if (rec.files > 0 || rec.papers > 0) activeCount++;
 
           if (changedEmpId === emp.id) {
             const badge = document.getElementById(`status_${emp.id}`);
             if (badge) {
-              const st = getStatusInfo(rec, emp);
+              const st = getStatusInfo(rec, emp, att);
               badge.textContent = st.label;
               badge.className = `inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${st.cls}`;
             }
@@ -766,7 +1067,7 @@
         document.getElementById('kpiTotalPapers').textContent = totalPapers.toLocaleString('en-US');
         document.getElementById('kpiTargetPapers').textContent = targetPapers.toLocaleString('en-US');
         document.getElementById('kpiEmployeesCount').textContent = state.employees.length;
-        document.getElementById('kpiActiveCount').textContent = `سجلوا شغل اليوم: ${activeCount} من ${state.employees.length}`;
+        document.getElementById('kpiActiveCount').textContent = `حاضر: ${presentCount} | سجلوا شغل: ${activeCount}`;
 
         const filesPct = targetFiles > 0 ? Math.min(100, Math.round((totalFiles / targetFiles) * 100)) : 0;
         const papersPct = targetPapers > 0 ? Math.min(100, Math.round((totalPapers / targetPapers) * 100)) : 0;
@@ -782,67 +1083,43 @@
         document.getElementById('footOverallPct').textContent = `${overallPct}% من التارجت`;
       }
 
-      function render() {
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function getFilteredEmployees() {
+        const q = searchQuery.trim().toLowerCase();
+        return state.employees.filter((e) => {
+          if (!q) return true;
+          return e.name.toLowerCase().includes(q) || (e.department || '').toLowerCase().includes(q);
+        });
+      }
+
+      function renderDaily() {
         const locked = isCurrentDayLocked();
-        const lockBanner = document.getElementById('lockBanner');
-        const btnBannerUnlock = document.getElementById('btnBannerUnlock');
-        const lockBannerText = document.getElementById('lockBannerText');
-        if (locked) {
-          lockBanner.classList.remove('hidden', 'border-emerald-300', 'bg-emerald-50', 'text-emerald-900');
-          lockBanner.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-900');
-          lockBannerText.textContent = 'هذا اليوم مقفول تلقائياً — ممنوع التعديل على الأيام السابقة إلا من الإعدادات بكلمة المرور.';
-          btnBannerUnlock.classList.remove('hidden');
-        } else if (currentDate < getTodayStr() && isPreviousDaysUnlocked) {
-          lockBanner.classList.remove('hidden', 'border-amber-300', 'bg-amber-50', 'text-amber-900');
-          lockBanner.classList.add('border-emerald-300', 'bg-emerald-50', 'text-emerald-900');
-          lockBannerText.textContent = 'الأيام السابقة مفتوحة مؤقتاً للتعديل عبر كلمة المرور.';
-          btnBannerUnlock.classList.add('hidden');
-        } else {
-          lockBanner.classList.add('hidden');
-        }
-
-        const btnAddEmp = document.getElementById('btnAddEmployee');
-        const btnClearDay = document.getElementById('btnClearDay');
-        const btnApplyTarget = document.getElementById('btnApplyDefaultTarget');
-        btnAddEmp.disabled = locked;
-        btnClearDay.disabled = locked;
-        btnApplyTarget.disabled = locked;
-        btnAddEmp.classList.toggle('opacity-50', locked);
-        btnClearDay.classList.toggle('opacity-50', locked);
-        btnApplyTarget.classList.toggle('opacity-50', locked);
-
-        document.getElementById('datePicker').value = currentDate;
-        document.getElementById('defaultTargetFiles').value = state.defaultTargetFiles;
-        document.getElementById('defaultTargetPapers').value = state.defaultTargetPapers;
-
-        const dateObj = new Date(currentDate + 'T00:00:00');
-        document.getElementById('dateLabelBadge').textContent = isNaN(dateObj)
-          ? currentDate
-          : dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
-
         const tbody = document.getElementById('employeesTableBody');
         tbody.innerHTML = '';
-
-        const q = searchQuery.trim().toLowerCase();
-        const filtered = state.employees.filter((e) => !q || e.name.toLowerCase().includes(q));
+        const filtered = getFilteredEmployees();
 
         if (filtered.length === 0) {
-          const tr = document.createElement('tr');
           const msg = state.employees.length === 0
-            ? 'لا يوجد موظفون مضافون بعد — اضغط «إضافة موظف» لبدء التسجيل.'
+            ? 'لا يوجد موظفون مضافون بعد — اضغط «تحميل قائمة اللجنة (14)» بالأعلى أو «إضافة موظف».'
             : 'لا يوجد موظفون مطابقون للبحث';
-          tr.innerHTML = `<td colspan="7" class="py-10 text-center text-slate-400 text-sm font-semibold">${msg}</td>`;
-          tbody.appendChild(tr);
+          tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 text-sm font-semibold">${msg}</td></tr>`;
         } else {
           filtered.forEach((emp, idx) => {
             const rec = getDayRecord(emp.id);
-            const st = getStatusInfo(rec, emp);
+            const att = getDayAttendance(emp.id);
+            const st = getStatusInfo(rec, emp, att);
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-slate-50/80 transition';
             tr.innerHTML = `
               <td class="py-2.5 px-3 text-center text-xs font-bold text-slate-400 tabular-nums">${idx + 1}</td>
               <td class="py-2.5 px-3">
-                <div class="font-bold text-slate-800">${escapeHtml(emp.name)}</div>
+                <button type="button" data-action="profile" data-id="${emp.id}" class="text-right font-bold text-slate-800 hover:text-emerald-700 transition cursor-pointer block">${escapeHtml(emp.name)}</button>
+                ${emp.department ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(emp.department)}</div>` : ''}
               </td>
               <td class="py-2.5 px-2 text-center text-xs text-slate-500 tabular-nums">
                 <span class="px-2 py-1 rounded-lg bg-slate-100 font-semibold">${emp.targetFiles} ملف / ${emp.targetPapers} ورق</span>
@@ -866,6 +1143,9 @@
               </td>
               <td class="py-2.5 px-2 text-center">
                 <div class="flex items-center justify-center gap-1">
+                  <button type="button" data-action="profile" data-id="${emp.id}" title="البروفايل" class="p-1.5 rounded-lg hover:bg-indigo-50 text-indigo-500 hover:text-indigo-700 cursor-pointer">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                  </button>
                   <button type="button" ${locked ? 'disabled' : ''} data-action="edit" data-id="${emp.id}" title="تعديل" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 ${locked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">
                     <i data-lucide="pencil" class="w-4 h-4"></i>
                   </button>
@@ -878,17 +1158,303 @@
             tbody.appendChild(tr);
           });
         }
-
         updateTotalsAndRowStatus(null);
+      }
+
+      function renderAttendance() {
+        const locked = isCurrentDayLocked();
+        const tbody = document.getElementById('attendanceTableBody');
+        tbody.innerHTML = '';
+        const filtered = getFilteredEmployees();
+
+        let pCnt = 0, aCnt = 0, lCnt = 0;
+        state.employees.forEach((emp) => {
+          const att = getDayAttendance(emp.id);
+          if (att.status === 'absent') aCnt++;
+          else if (att.status === 'leave' || att.status === 'mission') lCnt++;
+          else pCnt++;
+        });
+        document.getElementById('attPresentCount').textContent = pCnt;
+        document.getElementById('attAbsentCount').textContent = aCnt;
+        document.getElementById('attLeaveCount').textContent = lCnt;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 text-sm font-semibold">لا يوجد موظفون لعرضهم</td></tr>`;
+          return;
+        }
+
+        filtered.forEach((emp, idx) => {
+          const att = getDayAttendance(emp.id);
+          const dur = calcDurationStr(att.checkIn, att.checkOut);
+          const isOut = att.status === 'absent' || att.status === 'leave';
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/80 transition';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 text-center text-xs font-bold text-slate-400 tabular-nums">${idx + 1}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-800">${escapeHtml(emp.name)}</div>
+              ${emp.department ? `<div class="text-[11px] text-slate-500">${escapeHtml(emp.department)}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-2 text-center">
+              <select ${locked ? 'disabled' : ''} data-att-id="${emp.id}" data-att-field="status" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold focus:outline-none ${ATTENDANCE_STATUS_MAP[att.status]?.cls || 'bg-slate-100'} ${locked ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}">
+                <option value="present" ${att.status === 'present' ? 'selected' : ''}>حاضر</option>
+                <option value="absent" ${att.status === 'absent' ? 'selected' : ''}>غائب</option>
+                <option value="leave" ${att.status === 'leave' ? 'selected' : ''}>إجازة</option>
+                <option value="mission" ${att.status === 'mission' ? 'selected' : ''}>مأمورية</option>
+              </select>
+            </td>
+            <td class="py-2.5 px-2 text-center">
+              <div class="flex items-center justify-center gap-1">
+                <input type="time" ${locked || isOut ? 'disabled' : ''} data-att-id="${emp.id}" data-att-field="checkIn" value="${att.checkIn || ''}" class="px-2 py-1 rounded-lg border border-slate-200 text-xs font-bold tabular-nums focus:border-emerald-500 focus:outline-none ${locked || isOut ? 'bg-slate-100 text-slate-400' : ''}" dir="ltr" />
+                <button type="button" ${locked || isOut ? 'disabled' : ''} data-att-now="${emp.id}" data-att-field="checkIn" title="تسجيل الآن" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold ${locked || isOut ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">الآن</button>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-center">
+              <div class="flex items-center justify-center gap-1">
+                <input type="time" ${locked || isOut ? 'disabled' : ''} data-att-id="${emp.id}" data-att-field="checkOut" value="${att.checkOut || ''}" class="px-2 py-1 rounded-lg border border-slate-200 text-xs font-bold tabular-nums focus:border-sky-500 focus:outline-none ${locked || isOut ? 'bg-slate-100 text-slate-400' : ''}" dir="ltr" />
+                <button type="button" ${locked || isOut ? 'disabled' : ''} data-att-now="${emp.id}" data-att-field="checkOut" title="تسجيل الآن" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold ${locked || isOut ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}">الآن</button>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-center text-xs font-bold text-slate-600 tabular-nums">${isOut ? '—' : dur}</td>
+            <td class="py-2.5 px-3">
+              <input type="text" ${locked ? 'disabled' : ''} data-att-id="${emp.id}" data-att-field="note" value="${escapeHtml(att.note || '')}" placeholder="ملاحظة..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs focus:border-slate-400 focus:outline-none ${locked ? 'bg-slate-100' : ''}" />
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function getAllDatesInRange(fromStr, toStr) {
+        const allKnown = new Set([...Object.keys(state.records), ...Object.keys(state.attendance)]);
+        return Array.from(allKnown)
+          .filter((d) => (!fromStr || d >= fromStr) && (!toStr || d <= toStr))
+          .sort();
+      }
+
+      function computePerformanceData() {
+        const dates = getAllDatesInRange(perfFromDate, perfToDate);
+        let grandFiles = 0, grandPapers = 0, grandTargetFiles = 0, grandTargetPapers = 0;
+        let topEmp = null;
+
+        const rows = state.employees.map((emp, idx) => {
+          let files = 0, papers = 0, targetFiles = 0, targetPapers = 0;
+          let presentDays = 0, absentDays = 0;
+          const dailyDetails = [];
+
+          dates.forEach((d) => {
+            const rec = getDayRecord(emp.id, d);
+            const att = getDayAttendance(emp.id, d);
+            const hasWork = rec.files > 0 || rec.papers > 0;
+            const hasAtt = Boolean(state.attendance[d] && state.attendance[d][emp.id]);
+            if (!hasWork && !hasAtt) return;
+
+            const isExcused = att.status === 'absent' || att.status === 'leave';
+            if (att.status === 'absent') absentDays++;
+            else if (!isExcused) presentDays++;
+
+            files += rec.files;
+            papers += rec.papers;
+            if (!isExcused) {
+              targetFiles += Number(emp.targetFiles || 0);
+              targetPapers += Number(emp.targetPapers || 0);
+            }
+            const pct = emp.targetFiles > 0 ? Math.round((rec.files / emp.targetFiles) * 100) : 0;
+            dailyDetails.push({
+              date: d,
+              status: ATTENDANCE_STATUS_MAP[att.status]?.label || 'حاضر',
+              checkIn: att.checkIn || '—',
+              checkOut: att.checkOut || '—',
+              files: rec.files,
+              papers: rec.papers,
+              pct
+            });
+          });
+
+          grandFiles += files;
+          grandPapers += papers;
+          grandTargetFiles += targetFiles;
+          grandTargetPapers += targetPapers;
+
+          const pct = targetFiles > 0 ? Math.round((files / targetFiles) * 100) : 0;
+          const item = { index: idx + 1, emp, files, papers, targetFiles, targetPapers, presentDays, absentDays, pct, dailyDetails };
+          if (!topEmp || item.files > topEmp.files) topEmp = item;
+          return item;
+        });
+
+        const overallPct = grandTargetFiles > 0 ? Math.round((grandFiles / grandTargetFiles) * 100) : 0;
+        return { dates, rows, grandFiles, grandPapers, grandTargetFiles, grandTargetPapers, overallPct, topEmp };
+      }
+
+      function renderPerformance() {
+        document.getElementById('perfFromDate').value = perfFromDate;
+        document.getElementById('perfToDate').value = perfToDate;
+
+        const sel = document.getElementById('profileEmployeeSelect');
+        const prevVal = selectedProfileId;
+        sel.innerHTML = '<option value="">— الإنجاز العام لكل اللجنة —</option>';
+        state.employees.forEach((emp) => {
+          const opt = document.createElement('option');
+          opt.value = emp.id;
+          opt.textContent = emp.department ? `${emp.name} (${emp.department})` : emp.name;
+          sel.appendChild(opt);
+        });
+        sel.value = state.employees.some((e) => e.id === prevVal) ? prevVal : '';
+        selectedProfileId = sel.value;
+
+        const perf = computePerformanceData();
+        const overviewSec = document.getElementById('perfOverviewSection');
+        const profileSec = document.getElementById('perfProfileSection');
+        const btnBack = document.getElementById('btnBackToOverview');
+
+        if (!selectedProfileId) {
+          overviewSec.classList.remove('hidden');
+          profileSec.classList.add('hidden');
+          btnBack.classList.add('hidden');
+
+          document.getElementById('perfTotalFiles').textContent = perf.grandFiles.toLocaleString('en-US');
+          document.getElementById('perfTargetFilesSub').textContent = `المستهدف: ${perf.grandTargetFiles.toLocaleString('en-US')}`;
+          document.getElementById('perfTotalPapers').textContent = perf.grandPapers.toLocaleString('en-US');
+          document.getElementById('perfTargetPapersSub').textContent = `المستهدف: ${perf.grandTargetPapers.toLocaleString('en-US')}`;
+          document.getElementById('perfOverallPct').textContent = `${perf.overallPct}%`;
+          document.getElementById('perfDaysCountSub').textContent = `عدد الأيام المسجلة: ${perf.dates.length}`;
+          document.getElementById('perfTopEmpName').textContent = perf.topEmp && perf.topEmp.files > 0 ? perf.topEmp.emp.name : '—';
+          document.getElementById('perfTopEmpStats').textContent = perf.topEmp && perf.topEmp.files > 0
+            ? `${perf.topEmp.files} ملف | ${perf.topEmp.papers} ورقة`
+            : 'لا توجد بيانات';
+
+          const tbody = document.getElementById('perfOverviewBody');
+          tbody.innerHTML = '';
+          if (perf.rows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 text-sm font-semibold">لا يوجد موظفون مضافون</td></tr>`;
+          } else {
+            perf.rows.forEach((r) => {
+              const tr = document.createElement('tr');
+              tr.className = 'hover:bg-slate-50/80 transition';
+              tr.innerHTML = `
+                <td class="py-2.5 px-3 text-center text-xs font-bold text-slate-400 tabular-nums">${r.index}</td>
+                <td class="py-2.5 px-3">
+                  <div class="font-bold text-slate-800">${escapeHtml(r.emp.name)}</div>
+                  ${r.emp.department ? `<div class="text-[11px] text-slate-500">${escapeHtml(r.emp.department)}</div>` : ''}
+                </td>
+                <td class="py-2.5 px-2 text-center font-bold text-emerald-700 tabular-nums">${r.presentDays}</td>
+                <td class="py-2.5 px-2 text-center font-bold text-rose-600 tabular-nums">${r.absentDays}</td>
+                <td class="py-2.5 px-2 text-center font-extrabold text-slate-900 tabular-nums">${r.files.toLocaleString('en-US')}</td>
+                <td class="py-2.5 px-2 text-center font-extrabold text-sky-700 tabular-nums">${r.papers.toLocaleString('en-US')}</td>
+                <td class="py-2.5 px-2 text-center tabular-nums">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold ${r.pct >= 100 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}">${r.pct}%</span>
+                </td>
+                <td class="py-2.5 px-3 text-center">
+                  <button type="button" data-open-profile="${r.emp.id}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                    بروفايل
+                  </button>
+                </td>
+              `;
+              tbody.appendChild(tr);
+            });
+          }
+        } else {
+          overviewSec.classList.add('hidden');
+          profileSec.classList.remove('hidden');
+          btnBack.classList.remove('hidden');
+
+          const item = perf.rows.find((r) => r.emp.id === selectedProfileId);
+          if (!item) return;
+
+          document.getElementById('profName').textContent = item.emp.name;
+          document.getElementById('profDept').textContent = item.emp.department || 'عضو اللجنة';
+          document.getElementById('profDailyTarget').textContent = `${item.emp.targetFiles} ملف / ${item.emp.targetPapers} ورق`;
+          document.getElementById('profFiles').textContent = item.files.toLocaleString('en-US');
+          document.getElementById('profTargetFiles').textContent = `المستهدف: ${item.targetFiles.toLocaleString('en-US')}`;
+          document.getElementById('profPapers').textContent = item.papers.toLocaleString('en-US');
+          document.getElementById('profTargetPapers').textContent = `المستهدف: ${item.targetPapers.toLocaleString('en-US')}`;
+          document.getElementById('profPct').textContent = `${item.pct}%`;
+          document.getElementById('profPeriodLabel').textContent = `من ${perfFromDate || 'البداية'} إلى ${perfToDate || 'الآن'}`;
+          document.getElementById('profPresentDays').textContent = item.presentDays;
+          document.getElementById('profAbsentDays').textContent = item.absentDays;
+
+          const checkIns = item.dailyDetails.map((d) => d.checkIn).filter((t) => t !== '—');
+          document.getElementById('profAvgTimes').textContent = checkIns.length > 0 ? `آخر حضور: ${checkIns[checkIns.length - 1]}` : 'لم يُسجل وقت حضور';
+
+          const tbody = document.getElementById('profDailyBody');
+          tbody.innerHTML = '';
+          if (item.dailyDetails.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-sm">لا توجد سجلات لهذا الموظف في هذه الفترة</td></tr>`;
+          } else {
+            item.dailyDetails.forEach((d) => {
+              const tr = document.createElement('tr');
+              tr.className = 'hover:bg-slate-50/80';
+              tr.innerHTML = `
+                <td class="py-2.5 px-3 font-bold text-slate-800 tabular-nums">${d.date}</td>
+                <td class="py-2.5 px-2 text-center text-xs font-bold">${d.status}</td>
+                <td class="py-2.5 px-2 text-center text-xs tabular-nums" dir="ltr">${d.checkIn}</td>
+                <td class="py-2.5 px-2 text-center text-xs tabular-nums" dir="ltr">${d.checkOut}</td>
+                <td class="py-2.5 px-2 text-center font-extrabold text-emerald-700 tabular-nums">${d.files}</td>
+                <td class="py-2.5 px-2 text-center font-extrabold text-sky-700 tabular-nums">${d.papers}</td>
+                <td class="py-2.5 px-3 text-center text-xs font-bold tabular-nums">${d.pct}%</td>
+              `;
+              tbody.appendChild(tr);
+            });
+          }
+        }
+      }
+
+      function render() {
+        const locked = isCurrentDayLocked();
+        const lockBanner = document.getElementById('lockBanner');
+        const btnBannerUnlock = document.getElementById('btnBannerUnlock');
+        const lockBannerText = document.getElementById('lockBannerText');
+        if (activeTab !== 'performance' && locked) {
+          lockBanner.classList.remove('hidden', 'border-emerald-300', 'bg-emerald-50', 'text-emerald-900');
+          lockBanner.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-900');
+          lockBannerText.textContent = 'هذا اليوم مقفول تلقائياً — ممنوع التعديل على الأيام السابقة إلا من الإعدادات بكلمة المرور.';
+          btnBannerUnlock.classList.remove('hidden');
+        } else if (activeTab !== 'performance' && currentDate < getTodayStr() && isPreviousDaysUnlocked) {
+          lockBanner.classList.remove('hidden', 'border-amber-300', 'bg-amber-50', 'text-amber-900');
+          lockBanner.classList.add('border-emerald-300', 'bg-emerald-50', 'text-emerald-900');
+          lockBannerText.textContent = 'الأيام السابقة مفتوحة مؤقتاً للتعديل عبر كلمة المرور.';
+          btnBannerUnlock.classList.add('hidden');
+        } else {
+          lockBanner.classList.add('hidden');
+        }
+
+        const btnAddEmp = document.getElementById('btnAddEmployee');
+        const btnClearDay = document.getElementById('btnClearDay');
+        const btnApplyTarget = document.getElementById('btnApplyDefaultTarget');
+        const btnMarkAllPresent = document.getElementById('btnMarkAllPresent');
+        [btnAddEmp, btnClearDay, btnApplyTarget, btnMarkAllPresent].forEach((b) => {
+          b.disabled = locked;
+          b.classList.toggle('opacity-50', locked);
+        });
+
+        document.getElementById('datePicker').value = currentDate;
+        document.getElementById('defaultTargetFiles').value = state.defaultTargetFiles;
+        document.getElementById('defaultTargetPapers').value = state.defaultTargetPapers;
+
+        const dateObj = new Date(currentDate + 'T00:00:00');
+        const dateText = isNaN(dateObj)
+          ? currentDate
+          : dateObj.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+        document.getElementById('dateLabelBadge').textContent = dateText;
+        document.getElementById('attDateLabelBadge').textContent = dateText;
+
+        // Tab visibility
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const isAct = btn.dataset.tab === activeTab;
+          btn.className = `tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap ${isAct ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+        });
+        document.getElementById('dateControlBar').classList.toggle('hidden', activeTab === 'performance');
+        document.getElementById('tabPanelDaily').classList.toggle('hidden', activeTab !== 'daily');
+        document.getElementById('tabPanelAttendance').classList.toggle('hidden', activeTab !== 'attendance');
+        document.getElementById('tabPanelPerformance').classList.toggle('hidden', activeTab !== 'performance');
+
+        if (activeTab === 'daily') renderDaily();
+        else if (activeTab === 'attendance') renderAttendance();
+        else renderPerformance();
+
         if (window.lucide) window.lucide.createIcons();
       }
 
-      function escapeHtml(str) {
-        return String(str).replace(/[&<>"']/g, (m) => ({
-          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[m]));
-      }
-
+      // Modals
       function openConfirm(title, message, onOk) {
         document.getElementById('confirmTitle').textContent = title;
         document.getElementById('confirmMessage').textContent = message;
@@ -909,6 +1475,7 @@
         document.getElementById('employeeModalTitle').textContent = emp ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد';
         document.getElementById('empIdInput').value = emp ? emp.id : '';
         document.getElementById('empNameInput').value = emp ? emp.name : '';
+        document.getElementById('empDeptInput').value = emp ? (emp.department || '') : '';
         document.getElementById('empTargetFilesInput').value = emp ? emp.targetFiles : state.defaultTargetFiles;
         document.getElementById('empTargetPapersInput').value = emp ? emp.targetPapers : state.defaultTargetPapers;
         const modal = document.getElementById('employeeModal');
@@ -942,99 +1509,6 @@
         modal.classList.remove('flex');
       }
 
-      function shiftDate(days) {
-        const d = new Date(currentDate + 'T00:00:00');
-        d.setDate(d.getDate() + days);
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        currentDate = `${yyyy}-${mm}-${dd}`;
-        render();
-      }
-
-      // Event Listeners
-      document.getElementById('employeesTableBody').addEventListener('input', (e) => {
-        const target = e.target;
-        if (target.tagName === 'INPUT' && target.dataset.id) {
-          setDayRecord(target.dataset.id, target.dataset.field, target.value);
-        }
-      });
-
-      document.getElementById('employeesTableBody').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-action]');
-        if (!btn) return;
-        if (isCurrentDayLocked()) {
-          showToast('هذا اليوم مقفول — افتح القفل من الإعدادات أولاً', true);
-          return;
-        }
-        const action = btn.dataset.action;
-        const empId = btn.dataset.id;
-
-        if (action === 'step') {
-          const field = btn.dataset.field;
-          const delta = parseInt(btn.dataset.delta, 10);
-          const rec = getDayRecord(empId);
-          const nextVal = Math.max(0, (rec[field] || 0) + delta);
-          setDayRecord(empId, field, nextVal);
-          const input = document.querySelector(`input[data-id="${empId}"][data-field="${field}"]`);
-          if (input) input.value = nextVal;
-        } else if (action === 'edit') {
-          const emp = state.employees.find((x) => x.id === empId);
-          if (emp) openEmployeeModal(emp);
-        } else if (action === 'delete') {
-          const emp = state.employees.find((x) => x.id === empId);
-          if (!emp) return;
-          openConfirm('حذف موظف', `هل تريد حذف "${emp.name}" من قائمة اللجنة؟`, () => {
-            state.employees = state.employees.filter((x) => x.id !== empId);
-            scheduleSave();
-            render();
-            showToast('تم حذف الموظف');
-          });
-        }
-      });
-
-      document.getElementById('datePicker').addEventListener('change', (e) => {
-        if (e.target.value) {
-          currentDate = e.target.value;
-          render();
-        }
-      });
-      document.getElementById('btnPrevDay').addEventListener('click', () => shiftDate(-1));
-      document.getElementById('btnNextDay').addEventListener('click', () => shiftDate(1));
-      document.getElementById('btnToday').addEventListener('click', () => {
-        currentDate = getTodayStr();
-        render();
-      });
-
-      document.getElementById('searchInput').addEventListener('input', (e) => {
-        searchQuery = e.target.value;
-        render();
-      });
-
-      document.getElementById('btnApplyDefaultTarget').addEventListener('click', () => {
-        const tf = Math.max(0, parseInt(document.getElementById('defaultTargetFiles').value, 10) || 0);
-        const tp = Math.max(0, parseInt(document.getElementById('defaultTargetPapers').value, 10) || 0);
-        state.defaultTargetFiles = tf;
-        state.defaultTargetPapers = tp;
-        state.employees.forEach((emp) => {
-          emp.targetFiles = tf;
-          emp.targetPapers = tp;
-        });
-        scheduleSave();
-        render();
-        showToast('تم تطبيق التارجت العام على جميع الموظفين');
-      });
-
-      document.getElementById('btnClearDay').addEventListener('click', () => {
-        openConfirm('تصفير بيانات اليوم', `هل تريد تصفير أرقام الملفات والأوراق ليوم ${currentDate}؟`, () => {
-          delete state.records[currentDate];
-          scheduleSave();
-          render();
-          showToast('تم تصفير بيانات اليوم');
-        });
-      });
-
-      // Lock Settings Modal
       function openLockModal() {
         const statusBox = document.getElementById('lockModalStatusBox');
         const btnRelock = document.getElementById('btnRelockNow');
@@ -1062,11 +1536,229 @@
         modal.classList.remove('flex');
       }
 
+      function shiftDate(days) {
+        const d = new Date(currentDate + 'T00:00:00');
+        d.setDate(d.getDate() + days);
+        currentDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        render();
+      }
+
+      // Tabs & Roster Load
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          render();
+        });
+      });
+
+      document.getElementById('btnLoadRoster').addEventListener('click', () => {
+        if (isCurrentDayLocked()) {
+          showToast('هذا اليوم مقفول — افتح القفل من الإعدادات أولاً', true);
+          return;
+        }
+        let added = 0;
+        let updated = 0;
+        OFFICIAL_ROSTER.forEach((member, idx) => {
+          const existing = state.employees.find((e) => e.name.trim() === member.name.trim());
+          if (existing) {
+            if (!existing.department) {
+              existing.department = member.department;
+              updated++;
+            }
+          } else {
+            state.employees.push({
+              id: `emp_${Date.now()}_${idx}`,
+              name: member.name,
+              department: member.department,
+              targetFiles: state.defaultTargetFiles,
+              targetPapers: state.defaultTargetPapers
+            });
+            added++;
+          }
+        });
+        if (added === 0 && updated === 0) {
+          showToast('جميع أعضاء اللجنة (14) موجودون بالفعل');
+        } else {
+          scheduleSave();
+          render();
+          showToast(`تمت إضافة ${added} وتحديث إدارات ${updated} بنجاح`);
+        }
+      });
+
+      // Daily Table Events
+      document.getElementById('employeesTableBody').addEventListener('input', (e) => {
+        const target = e.target;
+        if (target.tagName === 'INPUT' && target.dataset.id) {
+          setDayRecord(target.dataset.id, target.dataset.field, target.value);
+        }
+      });
+
+      document.getElementById('employeesTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const empId = btn.dataset.id;
+
+        if (action === 'profile') {
+          selectedProfileId = empId;
+          activeTab = 'performance';
+          render();
+          return;
+        }
+        if (isCurrentDayLocked()) {
+          showToast('هذا اليوم مقفول — افتح القفل من الإعدادات أولاً', true);
+          return;
+        }
+        if (action === 'step') {
+          const field = btn.dataset.field;
+          const delta = parseInt(btn.dataset.delta, 10);
+          const rec = getDayRecord(empId);
+          const nextVal = Math.max(0, (rec[field] || 0) + delta);
+          setDayRecord(empId, field, nextVal);
+          const input = document.querySelector(`input[data-id="${empId}"][data-field="${field}"]`);
+          if (input) input.value = nextVal;
+        } else if (action === 'edit') {
+          const emp = state.employees.find((x) => x.id === empId);
+          if (emp) openEmployeeModal(emp);
+        } else if (action === 'delete') {
+          const emp = state.employees.find((x) => x.id === empId);
+          if (!emp) return;
+          openConfirm('حذف موظف', `هل تريد حذف "${emp.name}" من قائمة اللجنة؟`, () => {
+            state.employees = state.employees.filter((x) => x.id !== empId);
+            scheduleSave();
+            render();
+            showToast('تم حذف الموظف');
+          });
+        }
+      });
+
+      // Attendance Table Events
+      document.getElementById('attendanceTableBody').addEventListener('change', (e) => {
+        const el = e.target;
+        if (el.dataset.attId && el.dataset.attField) {
+          setDayAttendance(el.dataset.attId, el.dataset.attField, el.value);
+        }
+      });
+
+      document.getElementById('attendanceTableBody').addEventListener('input', (e) => {
+        const el = e.target;
+        if (el.dataset.attId && el.dataset.attField === 'note') {
+          setDayAttendance(el.dataset.attId, 'note', el.value);
+        }
+      });
+
+      document.getElementById('attendanceTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-att-now]');
+        if (!btn) return;
+        const d = new Date();
+        const nowStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        setDayAttendance(btn.dataset.attNow, btn.dataset.attField, nowStr);
+      });
+
+      document.getElementById('btnMarkAllPresent').addEventListener('click', () => {
+        if (isCurrentDayLocked()) {
+          showToast('هذا اليوم مقفول — افتح القفل من الإعدادات أولاً', true);
+          return;
+        }
+        if (!state.attendance[currentDate]) state.attendance[currentDate] = {};
+        state.employees.forEach((emp) => {
+          const cur = state.attendance[currentDate][emp.id] || {};
+          state.attendance[currentDate][emp.id] = {
+            status: 'present',
+            checkIn: cur.checkIn || '08:30',
+            checkOut: cur.checkOut || '',
+            note: cur.note || ''
+          };
+        });
+        scheduleSave();
+        render();
+        showToast('تم تحضير جميع الموظفين');
+      });
+
+      // Performance & Profile Events
+      document.getElementById('perfFromDate').addEventListener('change', (e) => {
+        perfFromDate = e.target.value;
+        renderPerformance();
+      });
+      document.getElementById('perfToDate').addEventListener('change', (e) => {
+        perfToDate = e.target.value;
+        renderPerformance();
+      });
+      document.querySelectorAll('.range-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const today = new Date();
+          const toStr = getTodayStr();
+          if (btn.dataset.range === 'week') {
+            const d = new Date(today);
+            d.setDate(d.getDate() - 6);
+            perfFromDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            perfToDate = toStr;
+          } else if (btn.dataset.range === 'month') {
+            perfFromDate = getMonthStartStr();
+            perfToDate = toStr;
+          } else if (btn.dataset.range === '30days') {
+            const d = new Date(today);
+            d.setDate(d.getDate() - 29);
+            perfFromDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            perfToDate = toStr;
+          } else {
+            perfFromDate = '';
+            perfToDate = '';
+          }
+          renderPerformance();
+        });
+      });
+      document.getElementById('profileEmployeeSelect').addEventListener('change', (e) => {
+        selectedProfileId = e.target.value;
+        renderPerformance();
+      });
+      document.getElementById('btnBackToOverview').addEventListener('click', () => {
+        selectedProfileId = '';
+        renderPerformance();
+      });
+      document.getElementById('perfOverviewBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-open-profile]');
+        if (!btn) return;
+        selectedProfileId = btn.dataset.openProfile;
+        renderPerformance();
+      });
+
+      // Date & Search Controls
+      document.getElementById('datePicker').addEventListener('change', (e) => {
+        if (e.target.value) { currentDate = e.target.value; render(); }
+      });
+      document.getElementById('btnPrevDay').addEventListener('click', () => shiftDate(-1));
+      document.getElementById('btnNextDay').addEventListener('click', () => shiftDate(1));
+      document.getElementById('btnToday').addEventListener('click', () => { currentDate = getTodayStr(); render(); });
+      document.getElementById('searchInput').addEventListener('input', (e) => { searchQuery = e.target.value; render(); });
+
+      document.getElementById('btnApplyDefaultTarget').addEventListener('click', () => {
+        if (isCurrentDayLocked()) return;
+        const tf = Math.max(0, parseInt(document.getElementById('defaultTargetFiles').value, 10) || 0);
+        const tp = Math.max(0, parseInt(document.getElementById('defaultTargetPapers').value, 10) || 0);
+        state.defaultTargetFiles = tf;
+        state.defaultTargetPapers = tp;
+        state.employees.forEach((emp) => { emp.targetFiles = tf; emp.targetPapers = tp; });
+        scheduleSave();
+        render();
+        showToast('تم تطبيق التارجت العام على جميع الموظفين');
+      });
+
+      document.getElementById('btnClearDay').addEventListener('click', () => {
+        if (isCurrentDayLocked()) return;
+        openConfirm('تصفير بيانات اليوم', `هل تريد تصفير أرقام الملفات والأوراق ليوم ${currentDate}؟`, () => {
+          delete state.records[currentDate];
+          scheduleSave();
+          render();
+          showToast('تم تصفير بيانات اليوم');
+        });
+      });
+
+      // Lock Modal
       document.getElementById('btnLockSettings').addEventListener('click', openLockModal);
       document.getElementById('btnBannerUnlock').addEventListener('click', openLockModal);
       document.getElementById('btnCloseLockModal').addEventListener('click', closeLockModal);
       document.getElementById('btnCancelLockModal').addEventListener('click', closeLockModal);
-
       document.getElementById('lockForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const val = document.getElementById('lockPasswordInput').value.trim();
@@ -1081,7 +1773,6 @@
           errBox.classList.remove('hidden');
         }
       });
-
       document.getElementById('btnRelockNow').addEventListener('click', () => {
         isPreviousDaysUnlocked = false;
         closeLockModal();
@@ -1103,25 +1794,16 @@
         e.preventDefault();
         const id = document.getElementById('empIdInput').value;
         const name = document.getElementById('empNameInput').value.trim();
+        const department = document.getElementById('empDeptInput').value.trim();
         const targetFiles = Math.max(0, parseInt(document.getElementById('empTargetFilesInput').value, 10) || 0);
         const targetPapers = Math.max(0, parseInt(document.getElementById('empTargetPapersInput').value, 10) || 0);
         if (!name) return;
-
         if (id) {
           const emp = state.employees.find((x) => x.id === id);
-          if (emp) {
-            emp.name = name;
-            emp.targetFiles = targetFiles;
-            emp.targetPapers = targetPapers;
-          }
+          if (emp) { emp.name = name; emp.department = department; emp.targetFiles = targetFiles; emp.targetPapers = targetPapers; }
           showToast('تم تحديث بيانات الموظف');
         } else {
-          state.employees.push({
-            id: `emp_${Date.now()}`,
-            name,
-            targetFiles,
-            targetPapers
-          });
+          state.employees.push({ id: `emp_${Date.now()}`, name, department, targetFiles, targetPapers });
           showToast('تمت إضافة الموظف بنجاح');
         }
         scheduleSave();
@@ -1131,15 +1813,11 @@
 
       // GitHub Modal
       document.getElementById('btnGithubSettings').addEventListener('click', () => {
-        if (EMBEDDED_GH.encryptedToken && !ghConfig.token) {
-          openUnlockSyncModal();
-        } else {
-          openGithubModal();
-        }
+        if (EMBEDDED_GH.encryptedToken && !ghConfig.token) openUnlockSyncModal();
+        else openGithubModal();
       });
       document.getElementById('btnCloseGithubModal').addEventListener('click', closeGithubModal);
       document.getElementById('btnSyncNow').addEventListener('click', () => pushToGithub(true));
-
       document.getElementById('githubForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         ghConfig.owner = document.getElementById('ghOwner').value.trim();
@@ -1149,7 +1827,6 @@
         ghConfig.token = document.getElementById('ghToken').value.trim();
         ghConfig.autoSync = document.getElementById('ghAutoSync').checked;
         saveGhConfig();
-
         const msgBox = document.getElementById('ghTestMessage');
         if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
           msgBox.textContent = 'برجاء كتابة اسم المستخدم واسم المستودع والـ Token.';
@@ -1158,15 +1835,13 @@
           return;
         }
         const ok = await pushToGithub(true);
-        if (ok) {
-          closeGithubModal();
-        } else {
+        if (ok) closeGithubModal();
+        else {
           msgBox.textContent = `فشل الاتصال بـ GitHub (${lastGhError || 'خطأ غير معروف'}). تأكد من صلاحية Token على مستودع report (Contents: Read & Write).`;
           msgBox.className = 'text-xs font-semibold rounded-xl p-2.5 bg-rose-50 text-rose-700';
           msgBox.classList.remove('hidden');
         }
       });
-
       document.getElementById('btnPullFromGithub').addEventListener('click', async () => {
         ghConfig.owner = document.getElementById('ghOwner').value.trim();
         ghConfig.repo = document.getElementById('ghRepo').value.trim();
@@ -1177,7 +1852,6 @@
         const ok = await pullFromGithub(true);
         if (ok) closeGithubModal();
       });
-
       document.getElementById('btnDisconnectGithub').addEventListener('click', () => {
         ghConfig = { owner: '', repo: '', branch: 'main', path: 'data.json', token: '', autoSync: true, lastSha: '' };
         saveGhConfig();
@@ -1193,249 +1867,168 @@
         closeConfirm();
       });
 
-      // Copy Report
-      document.getElementById('btnCopyReport').addEventListener('click', async () => {
-        let totalF = 0;
-        let totalP = 0;
-        const lines = [`📊 *تقرير الشغل اليومي للجنة — ${currentDate}*`, ''];
-        state.employees.forEach((emp, i) => {
-          const rec = getDayRecord(emp.id);
-          totalF += rec.files;
-          totalP += rec.papers;
-          lines.push(`${i + 1}. ${emp.name}: ${rec.files} ملف | ${rec.papers} ورقة`);
-        });
-        lines.push('', `✅ *الإجمالي الكلي:* ${totalF} ملف | ${totalP} ورقة`);
-        const reportText = lines.join('\n');
-
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(reportText);
-          } else {
-            throw new Error('fallback');
-          }
-        } catch (_) {
-          const ta = document.createElement('textarea');
-          ta.value = reportText;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
-        showToast('تم نسخ التقرير اليومي للحافظة');
-      });
-
+      // ==================== CONTEXT-AWARE EXPORTS (Daily / Attendance / Profile) ====================
       function getReportDateLabels(dateStr) {
         const parts = (dateStr || getTodayStr()).split('-');
-        const yyyy = parts[0] || '';
-        const mm = parts[1] || '';
-        const dd = parts[2] || '';
+        return { slash: `${parts[2] || ''}/${parts[1] || ''}/${parts[0] || ''}`, dash: `${parts[2] || ''}-${parts[1] || ''}-${parts[0] || ''}` };
+      }
+
+      function buildExportContext() {
+        const { slash, dash } = getReportDateLabels(currentDate);
+        if (activeTab === 'attendance') {
+          const rows = state.employees.map((emp, i) => {
+            const att = getDayAttendance(emp.id);
+            return [i + 1, emp.name, emp.department || '—', ATTENDANCE_STATUS_MAP[att.status]?.label || 'حاضر', att.checkIn || '—', att.checkOut || '—', calcDurationStr(att.checkIn, att.checkOut), att.note || ''];
+          });
+          return {
+            title: `شيت الحضور والانصراف للجنة`,
+            subtitle: `التاريخ: ${slash} | إجمالي الأعضاء: ${state.employees.length}`,
+            filename: `حضور وانصراف ${dash}`,
+            headers: ['م', 'اسم الموظف', 'الإدارة', 'الحالة', 'الوصول', 'المغادرة', 'المدة', 'ملاحظات'],
+            rows,
+            footer: null
+          };
+        }
+
+        if (activeTab === 'performance') {
+          const perf = computePerformanceData();
+          const rangeLabel = `${perfFromDate || 'البداية'} إلى ${perfToDate || 'الآن'}`;
+          if (selectedProfileId) {
+            const item = perf.rows.find((r) => r.emp.id === selectedProfileId);
+            if (item) {
+              return {
+                title: `تقرير أداء فردي — ${item.emp.name}`,
+                subtitle: `${item.emp.department || 'عضو اللجنة'} | الفترة: ${rangeLabel} | حضور: ${item.presentDays} / غياب: ${item.absentDays}`,
+                filename: `تقرير ${item.emp.name} ${perfToDate || dash}`,
+                headers: ['التاريخ', 'الحالة', 'الوصول', 'المغادرة', 'الملفات', 'الورق', 'نسبة التارجت'],
+                rows: item.dailyDetails.map((d) => [d.date, d.status, d.checkIn, d.checkOut, d.files, d.papers, `${d.pct}%`]),
+                footer: ['الإجمالي', `${item.presentDays} حضور / ${item.absentDays} غياب`, '', '', item.files, item.papers, `${item.pct}%`]
+              };
+            }
+          }
+          return {
+            title: `تقرير الإنجاز العام للجنة`,
+            subtitle: `الفترة: ${rangeLabel} | إجمالي الملفات: ${perf.grandFiles} | إجمالي الورق: ${perf.grandPapers}`,
+            filename: `تقرير الإنجاز العام ${perfToDate || dash}`,
+            headers: ['م', 'اسم الموظف', 'الإدارة', 'أيام الحضور', 'أيام الغياب', 'إجمالي الملفات', 'إجمالي الورق', 'النسبة'],
+            rows: perf.rows.map((r) => [r.index, r.emp.name, r.emp.department || '—', r.presentDays, r.absentDays, r.files, r.papers, `${r.pct}%`]),
+            footer: ['', 'الإجمالي الكلي', '', '', '', perf.grandFiles, perf.grandPapers, `${perf.overallPct}%`]
+          };
+        }
+
+        // Default: Daily Work
+        let totalF = 0, totalP = 0, targetF = 0, targetP = 0;
+        const rows = state.employees.map((emp, i) => {
+          const rec = getDayRecord(emp.id);
+          const att = getDayAttendance(emp.id);
+          const st = getStatusInfo(rec, emp, att);
+          const isExcused = att.status === 'absent' || att.status === 'leave';
+          totalF += rec.files;
+          totalP += rec.papers;
+          if (!isExcused) { targetF += Number(emp.targetFiles || 0); targetP += Number(emp.targetPapers || 0); }
+          return [i + 1, emp.name, emp.department || '—', `${emp.targetFiles} / ${emp.targetPapers}`, rec.files, rec.papers, st.label];
+        });
+        const pct = targetF > 0 ? Math.round((totalF / targetF) * 100) : 0;
         return {
-          slash: `${dd}/${mm}/${yyyy}`,
-          dash: `${dd}-${mm}-${yyyy}`
+          title: `تقرير الشغل اليومي للجنة`,
+          subtitle: `التاريخ: ${slash} | عدد الموظفين: ${state.employees.length} | نسبة الإنجاز: ${pct}%`,
+          filename: `تقرير ${dash}`,
+          headers: ['م', 'اسم الموظف', 'الإدارة', 'التارجت', 'عدد الملفات', 'عدد الورق', 'الحالة'],
+          rows,
+          footer: ['', 'الإجمالي الكلي للجنة', '', `${targetF} / ${targetP}`, totalF, totalP, `${pct}%`]
         };
       }
 
-      function buildExportSummaryData() {
-        let totalF = 0;
-        let totalP = 0;
-        let targetF = 0;
-        let targetP = 0;
-        const items = state.employees.map((emp, i) => {
-          const rec = getDayRecord(emp.id);
-          const st = getStatusInfo(rec, emp);
-          totalF += rec.files;
-          totalP += rec.papers;
-          targetF += Number(emp.targetFiles || 0);
-          targetP += Number(emp.targetPapers || 0);
-          return {
-            index: i + 1,
-            name: emp.name,
-            targetFiles: emp.targetFiles || 0,
-            targetPapers: emp.targetPapers || 0,
-            files: rec.files,
-            papers: rec.papers,
-            status: st.label
-          };
-        });
-        const pct = targetF > 0 ? Math.round((totalF / targetF) * 100) : 0;
-        return { items, totalF, totalP, targetF, targetP, pct };
-      }
+      document.getElementById('btnCopyReport').addEventListener('click', async () => {
+        const ctx = buildExportContext();
+        const lines = [`📊 *${ctx.title}*`, ctx.subtitle, ''];
+        ctx.rows.forEach((r) => lines.push(r.join(' | ')));
+        if (ctx.footer) lines.push('', `✅ *${ctx.footer.filter(Boolean).join(' | ')}*`);
+        const reportText = lines.join('\n');
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(reportText);
+          else throw new Error('fallback');
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = reportText; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        }
+        showToast('تم نسخ التقرير للحافظة');
+      });
 
-      // Export CSV
       document.getElementById('btnExportCsv').addEventListener('click', () => {
-        const { items, totalF, totalP } = buildExportSummaryData();
-        const { slash, dash } = getReportDateLabels(currentDate);
-        const rows = [['م', 'اسم الموظف', 'تارجت الملفات', 'تارجت الورق', 'عدد الملفات', 'عدد الورق', 'الحالة', 'التاريخ']];
-        items.forEach((it) => {
-          rows.push([it.index, it.name, it.targetFiles, it.targetPapers, it.files, it.papers, it.status, slash]);
-        });
-        rows.push(['', 'الإجمالي الكلي', '', '', totalF, totalP, '', slash]);
-
-        const csvContent = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const ctx = buildExportContext();
+        const allRows = [ctx.headers, ...ctx.rows];
+        if (ctx.footer) allRows.push(ctx.footer);
+        const csvContent = '\uFEFF' + allRows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = `تقرير ${dash}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        a.href = url; a.download = `${ctx.filename}.csv`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast(`تم تنزيل تقرير ${dash}.csv`);
+        showToast(`تم تنزيل ${ctx.filename}.csv`);
       });
 
-      // Export Word (.doc)
       document.getElementById('btnExportWord').addEventListener('click', () => {
-        const { items, totalF, totalP, targetF, targetP, pct } = buildExportSummaryData();
-        const { slash, dash } = getReportDateLabels(currentDate);
-
-        const rowsHtml = items.map((it) => `
-          <tr>
-            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${it.index}</td>
-            <td style="border:1px solid #cbd5e1;padding:7px;font-weight:bold;">${escapeHtml(it.name)}</td>
-            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${it.targetFiles} ملف / ${it.targetPapers} ورق</td>
-            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;font-weight:bold;">${it.files}</td>
-            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;font-weight:bold;">${it.papers}</td>
-            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${escapeHtml(it.status)}</td>
-          </tr>
-        `).join('');
+        const ctx = buildExportContext();
+        const ths = ctx.headers.map((h) => `<th style="background:#0f172a;color:#fff;border:1px solid #0f172a;padding:8px;text-align:center;">${escapeHtml(h)}</th>`).join('');
+        const trs = ctx.rows.map((r) => `<tr>${r.map((c) => `<td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
+        const tfoot = ctx.footer ? `<tfoot><tr style="background:#e2e8f0;font-weight:bold;">${ctx.footer.map((c) => `<td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(c)}</td>`).join('')}</tr></tfoot>` : '';
 
         const wordHtml = `
-          <html xmlns:o="urn:schemas-microsoft-com:office:office"
-                xmlns:w="urn:schemas-microsoft-com:office:word"
-                xmlns="http://www.w3.org/TR/REC-html40"
-                dir="rtl" lang="ar">
-          <head>
-            <meta charset="utf-8" />
-            <title>تقرير ${slash}</title>
-            <style>
-              body { font-family: 'Cairo', 'Arial', sans-serif; direction: rtl; text-align: right; color: #0f172a; }
-              table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
-              th { background-color: #0f172a; color: #ffffff; border: 1px solid #0f172a; padding: 8px; text-align: center; }
-            </style>
-          </head>
+          <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" dir="rtl" lang="ar">
+          <head><meta charset="utf-8" /><title>${escapeHtml(ctx.title)}</title>
+          <style>body{font-family:'Cairo','Arial',sans-serif;direction:rtl;text-align:right;color:#0f172a;}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px;}</style></head>
           <body>
-            <h2 style="margin:0 0 6px 0;color:#0f172a;">تقرير الشغل اليومي للجنة</h2>
-            <p style="margin:0 0 12px 0;color:#475569;font-size:13px;">التاريخ: <strong>${slash}</strong> | عدد الموظفين: <strong>${items.length}</strong> | نسبة الإنجاز: <strong>${pct}%</strong></p>
-            <table>
-              <thead>
-                <tr>
-                  <th>م</th>
-                  <th>اسم الموظف</th>
-                  <th>التارجت (ملفات / ورق)</th>
-                  <th>عدد الملفات</th>
-                  <th>عدد الورق</th>
-                  <th>الحالة</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rowsHtml || '<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:12px;text-align:center;">لا توجد بيانات مسجلة</td></tr>'}
-              </tbody>
-              <tfoot>
-                <tr style="background-color:#e2e8f0;font-weight:bold;">
-                  <td colspan="2" style="border:1px solid #94a3b8;padding:8px;text-align:center;">الإجمالي الكلي للجنة</td>
-                  <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${targetF} ملف / ${targetP} ورق</td>
-                  <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${totalF}</td>
-                  <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${totalP}</td>
-                  <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${pct}%</td>
-                </tr>
-              </tfoot>
-            </table>
-          </body>
-          </html>
-        `;
-
+            <h2 style="margin:0 0 6px 0;">${escapeHtml(ctx.title)}</h2>
+            <p style="margin:0 0 12px 0;color:#475569;font-size:13px;">${escapeHtml(ctx.subtitle)}</p>
+            <table><thead><tr>${ths}</tr></thead><tbody>${trs || `<tr><td colspan="${ctx.headers.length}" style="padding:12px;text-align:center;">لا توجد بيانات</td></tr>`}</tbody>${tfoot}</table>
+          </body></html>`;
         const blob = new Blob(['\uFEFF', wordHtml], { type: 'application/msword;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = `تقرير ${dash}.doc`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        a.href = url; a.download = `${ctx.filename}.doc`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast(`تم تنزيل ملف Word: تقرير ${dash}.doc`);
+        showToast(`تم تنزيل ملف Word: ${ctx.filename}.doc`);
       });
 
-      // Export PDF
       document.getElementById('btnExportPdf').addEventListener('click', async () => {
         if (!window.html2pdf) {
           showToast('مكتبة PDF لم تُحمّل بعد — تأكد من الاتصال بالإنترنت', true);
           return;
         }
-        const { items, totalF, totalP, targetF, targetP, pct } = buildExportSummaryData();
-        const { slash, dash } = getReportDateLabels(currentDate);
+        const ctx = buildExportContext();
+        const ths = ctx.headers.map((h) => `<th style="border:1px solid #0f172a;padding:7px;text-align:center;background:#0f172a;color:#fff;">${escapeHtml(h)}</th>`).join('');
+        const trs = ctx.rows.map((r) => `<tr>${r.map((c) => `<td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
+        const tfoot = ctx.footer ? `<tfoot><tr style="background:#f1f5f9;font-weight:800;">${ctx.footer.map((c) => `<td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(c)}</td>`).join('')}</tr></tfoot>` : '';
 
         const wrapper = document.createElement('div');
-        wrapper.style.position = 'fixed';
-        wrapper.style.left = '-9999px';
-        wrapper.style.top = '0';
-        wrapper.style.width = '760px';
-        wrapper.style.background = '#ffffff';
-        wrapper.dir = 'rtl';
-
-        const rowsHtml = items.map((it) => `
-          <tr>
-            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${it.index}</td>
-            <td style="border:1px solid #cbd5e1;padding:7px;font-weight:700;">${escapeHtml(it.name)}</td>
-            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;color:#475569;">${it.targetFiles} / ${it.targetPapers}</td>
-            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;font-weight:700;">${it.files}</td>
-            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;font-weight:700;">${it.papers}</td>
-            <td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">${escapeHtml(it.status)}</td>
-          </tr>
-        `).join('');
-
+        wrapper.style.position = 'fixed'; wrapper.style.left = '-9999px'; wrapper.style.top = '0';
+        wrapper.style.width = '760px'; wrapper.style.background = '#ffffff'; wrapper.dir = 'rtl';
         wrapper.innerHTML = `
           <div style="font-family:'Cairo',Arial,sans-serif;padding:18px;color:#0f172a;direction:rtl;">
-            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">
-              <div>
-                <h1 style="margin:0;font-size:20px;font-weight:800;">تقرير الشغل اليومي للجنة</h1>
-                <div style="font-size:13px;color:#475569;margin-top:4px;">التاريخ: <strong>${slash}</strong></div>
-              </div>
-              <div style="text-align:left;font-size:12px;color:#334155;">
-                <div>إجمالي الملفات: <strong>${totalF}</strong> من ${targetF}</div>
-                <div>إجمالي الورق: <strong>${totalP}</strong> من ${targetP}</div>
-              </div>
+            <div style="border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:12px;">
+              <h1 style="margin:0;font-size:19px;font-weight:800;">${escapeHtml(ctx.title)}</h1>
+              <div style="font-size:12px;color:#475569;margin-top:4px;">${escapeHtml(ctx.subtitle)}</div>
             </div>
-            <table style="width:100%;border-collapse:collapse;font-size:12px;">
-              <thead>
-                <tr style="background:#0f172a;color:#ffffff;">
-                  <th style="border:1px solid #0f172a;padding:8px;text-align:center;">م</th>
-                  <th style="border:1px solid #0f172a;padding:8px;text-align:right;">اسم الموظف</th>
-                  <th style="border:1px solid #0f172a;padding:8px;text-align:center;">التارجت</th>
-                  <th style="border:1px solid #0f172a;padding:8px;text-align:center;">عدد الملفات</th>
-                  <th style="border:1px solid #0f172a;padding:8px;text-align:center;">عدد الورق</th>
-                  <th style="border:1px solid #0f172a;padding:8px;text-align:center;">الحالة</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rowsHtml || '<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:12px;text-align:center;">لا توجد بيانات مسجلة</td></tr>'}
-              </tbody>
-              <tfoot>
-                <tr style="background:#f1f5f9;font-weight:800;">
-                  <td colspan="2" style="border:1px solid #94a3b8;padding:9px;text-align:center;">الإجمالي الكلي للجنة</td>
-                  <td style="border:1px solid #94a3b8;padding:9px;text-align:center;">${targetF} / ${targetP}</td>
-                  <td style="border:1px solid #94a3b8;padding:9px;text-align:center;color:#047857;">${totalF}</td>
-                  <td style="border:1px solid #94a3b8;padding:9px;text-align:center;color:#0369a1;">${totalP}</td>
-                  <td style="border:1px solid #94a3b8;padding:9px;text-align:center;">${pct}%</td>
-                </tr>
-              </tfoot>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+              <thead><tr>${ths}</tr></thead>
+              <tbody>${trs || `<tr><td colspan="${ctx.headers.length}" style="border:1px solid #cbd5e1;padding:12px;text-align:center;">لا توجد بيانات</td></tr>`}</tbody>
+              ${tfoot}
             </table>
-          </div>
-        `;
+          </div>`;
         document.body.appendChild(wrapper);
         showToast('جاري تجهيز ملف PDF...');
         try {
           await window.html2pdf().set({
-            margin: 10,
-            filename: `تقرير ${dash}.pdf`,
+            margin: 10, filename: `${ctx.filename}.pdf`,
             image: { type: 'jpeg', quality: 0.98 },
             html2canvas: { scale: 2, useCORS: true },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
           }).from(wrapper).save();
-          showToast(`تم تنزيل ملف PDF: تقرير ${dash}.pdf`);
+          showToast(`تم تنزيل ملف PDF: ${ctx.filename}.pdf`);
         } catch (err) {
           console.error('PDF export error', err);
           showToast('تعذر إنشاء ملف PDF', true);
@@ -1444,6 +2037,7 @@
         }
       });
 
+      // Embedded Token Decrypt
       async function decryptEmbeddedToken(payload, password) {
         const parts = payload.split(':');
         if (parts.length !== 3) throw new Error('Invalid format');
@@ -1488,13 +2082,9 @@
         try {
           const token = await decryptEmbeddedToken(EMBEDDED_GH.encryptedToken, pwd);
           ghConfig = {
-            owner: EMBEDDED_GH.owner,
-            repo: EMBEDDED_GH.repo,
-            branch: EMBEDDED_GH.branch || 'main',
-            path: EMBEDDED_GH.path || 'data.json',
-            token,
-            autoSync: true,
-            lastSha: ghConfig.lastSha || ''
+            owner: EMBEDDED_GH.owner, repo: EMBEDDED_GH.repo,
+            branch: EMBEDDED_GH.branch || 'main', path: EMBEDDED_GH.path || 'data.json',
+            token, autoSync: true, lastSha: ghConfig.lastSha || ''
           };
           saveGhConfig();
           closeUnlockSyncModal();
