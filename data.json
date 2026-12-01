@@ -149,6 +149,12 @@
         "checkIn": "",
         "checkOut": "14:00",
         "note": ""
+      },
+      "emp_1796143775106_3": {
+        "status": "present",
+        "checkIn": "",
+        "checkOut": "02:00",
+        "note": ""
       }
     }
   }
