@@ -899,10 +899,10 @@
       }
 
       function openGithubModal() {
-        document.getElementById('ghOwner').value = ghConfig.owner || '';
-        document.getElementById('ghRepo').value = ghConfig.repo || '';
-        document.getElementById('ghBranch').value = ghConfig.branch || 'main';
-        document.getElementById('ghPath').value = ghConfig.path || 'data.json';
+        document.getElementById('ghOwner').value = ghConfig.owner || EMBEDDED_GH.owner || '';
+        document.getElementById('ghRepo').value = ghConfig.repo || EMBEDDED_GH.repo || '';
+        document.getElementById('ghBranch').value = ghConfig.branch || EMBEDDED_GH.branch || 'main';
+        document.getElementById('ghPath').value = ghConfig.path || EMBEDDED_GH.path || 'data.json';
         document.getElementById('ghToken').value = ghConfig.token || '';
         document.getElementById('ghAutoSync').checked = ghConfig.autoSync !== false;
         document.getElementById('ghTestMessage').classList.add('hidden');
@@ -1105,7 +1105,13 @@
       });
 
       // GitHub Modal
-      document.getElementById('btnGithubSettings').addEventListener('click', openGithubModal);
+      document.getElementById('btnGithubSettings').addEventListener('click', () => {
+        if (EMBEDDED_GH.encryptedToken && !ghConfig.token) {
+          openUnlockSyncModal();
+        } else {
+          openGithubModal();
+        }
+      });
       document.getElementById('btnCloseGithubModal').addEventListener('click', closeGithubModal);
       document.getElementById('btnSyncNow').addEventListener('click', () => pushToGithub(true));
 
