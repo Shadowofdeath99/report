@@ -53,7 +53,7 @@
       "department": "إدارة أملاك الدولة",
       "noTarget": false,
       "roleNote": "",
-      "targetFiles": 30,
+      "targetFiles": 0,
       "targetPapers": 200
     },
     {
@@ -161,6 +161,10 @@
       "emp_1796143775106_6": {
         "files": 5,
         "papers": 86
+      },
+      "emp_1796143775106_7": {
+        "files": 7,
+        "papers": 148
       }
     }
   },
