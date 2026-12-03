@@ -1,17 +1,7 @@
 {
   "defaultTargetFiles": 10,
   "defaultTargetPapers": 100,
-  "employees": [
-    {
-      "id": "emp_1796298158117",
-      "name": "ت",
-      "department": "",
-      "noTarget": false,
-      "roleNote": "",
-      "targetFiles": 10,
-      "targetPapers": 100
-    }
-  ],
+  "employees": [],
   "records": {},
   "attendance": {}
 }
