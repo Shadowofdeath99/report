@@ -1,6 +1,6 @@
 {
-  "defaultTargetFiles": 30,
-  "defaultTargetPapers": 200,
+  "defaultTargetFiles": 0,
+  "defaultTargetPapers": 0,
   "employees": [
     {
       "id": "emp_1796143775106_0",
@@ -17,8 +17,8 @@
       "department": "إدارة الشئون الإدارية",
       "noTarget": false,
       "roleNote": "",
-      "targetFiles": 10,
-      "targetPapers": 100
+      "targetFiles": 0,
+      "targetPapers": 0
     },
     {
       "id": "emp_1796143775106_5",
@@ -27,7 +27,7 @@
       "noTarget": false,
       "roleNote": "",
       "targetFiles": 0,
-      "targetPapers": 200
+      "targetPapers": 0
     },
     {
       "id": "emp_1796143775106_6",
@@ -35,8 +35,8 @@
       "department": "الإدارة القانونية",
       "noTarget": false,
       "roleNote": "",
-      "targetFiles": 30,
-      "targetPapers": 200
+      "targetFiles": 0,
+      "targetPapers": 0
     },
     {
       "id": "emp_1796143775106_7",
@@ -45,7 +45,7 @@
       "noTarget": false,
       "roleNote": "",
       "targetFiles": 0,
-      "targetPapers": 200
+      "targetPapers": 0
     },
     {
       "id": "emp_1796143775106_9",
@@ -53,8 +53,8 @@
       "department": "الإدارة المالية",
       "noTarget": false,
       "roleNote": "",
-      "targetFiles": 30,
-      "targetPapers": 200
+      "targetFiles": 0,
+      "targetPapers": 0
     },
     {
       "id": "emp_1796143775106_10",
@@ -63,7 +63,7 @@
       "noTarget": false,
       "roleNote": "",
       "targetFiles": 0,
-      "targetPapers": 200
+      "targetPapers": 0
     },
     {
       "id": "emp_1796211102284_8",
@@ -71,8 +71,8 @@
       "department": "إدارة أملاك الدولة",
       "noTarget": false,
       "roleNote": "",
-      "targetFiles": 30,
-      "targetPapers": 200
+      "targetFiles": 0,
+      "targetPapers": 0
     },
     {
       "id": "emp_1796143177694",
