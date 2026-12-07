@@ -1,7 +1,134 @@
 {
   "defaultTargetFiles": 10,
   "defaultTargetPapers": 100,
-  "employees": [],
+  "employees": [
+    {
+      "id": "emp_1796644721940_0",
+      "name": "ميلاد اسحاق",
+      "department": "الإدارة المركزية للسياحة والمصايف",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721941_1",
+      "name": "كامل محمد",
+      "department": "الإدارة المركزية للسياحة والمصايف",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721941_2",
+      "name": "جابر عبد القادر",
+      "department": "الإدارة المركزية للسياحة والمصايف",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721941_3",
+      "name": "عزة حافظ",
+      "department": "الإدارة المركزية للسياحة والمصايف",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721941_4",
+      "name": "مختار",
+      "department": "إدارة الشئون الإدارية",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721941_5",
+      "name": "شيماء جمال",
+      "department": "إدارة الشئون الإدارية",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721941_6",
+      "name": "هاني جابر",
+      "department": "الإدارة القانونية",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721941_7",
+      "name": "دينا حسن",
+      "department": "إدارة أملاك الدولة",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721941_8",
+      "name": "حسين صابر",
+      "department": "إدارة أملاك الدولة",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721942_9",
+      "name": "سعيد محمد",
+      "department": "الإدارة المالية",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721942_10",
+      "name": "هند",
+      "department": "إدارة القيودات",
+      "noTarget": false,
+      "roleNote": "",
+      "targetFiles": 10,
+      "targetPapers": 100
+    },
+    {
+      "id": "emp_1796644721942_11",
+      "name": "مينا سمير",
+      "department": "الإدارة المركزية للسياحة والمصايف",
+      "noTarget": true,
+      "roleNote": "المساعدة بأعمال اللجنة من نقل الملفات من وإلى اللجنة وتيسير أعمال اللجنة (فتح وقفل الملفات قبل وبعد العمل في الملف) + تنظيم وترتيب الملفات بالأرشيف",
+      "targetFiles": 0,
+      "targetPapers": 0
+    },
+    {
+      "id": "emp_1796644721942_12",
+      "name": "على عاشور",
+      "department": "إدارة الشئون الإدارية",
+      "noTarget": true,
+      "roleNote": "المساعدة بأعمال اللجنة من نقل الملفات من وإلى اللجنة وتيسير أعمال اللجنة (فتح وقفل الملفات قبل وبعد العمل في الملف)",
+      "targetFiles": 0,
+      "targetPapers": 0
+    },
+    {
+      "id": "emp_1796644721942_13",
+      "name": "السيد عبد اللاه",
+      "department": "إدارة الشئون الإدارية",
+      "noTarget": true,
+      "roleNote": "المساعدة بأعمال اللجنة من نقل الملفات من وإلى اللجنة وتيسير أعمال اللجنة (فتح وقفل الملفات قبل وبعد العمل في الملف)",
+      "targetFiles": 0,
+      "targetPapers": 0
+    }
+  ],
   "records": {},
   "attendance": {}
 }
